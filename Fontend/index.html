@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Algomancer</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<h1>⚡ Algomancer</h1>
+
+<div class="container">
+
+<textarea id="codeInput" placeholder="Paste your code here..."></textarea>
+
+<br>
+
+<label>Input Language</label>
+
+<select id="inputLanguage">
+<option value="python">Python</option>
+<option value="java">Java</option>
+<option value="javascript">JavaScript</option>
+<option value="c">C</option>
+<option value="cpp">C++</option>
+</select>
+
+<label>Convert To</label>
+
+<select id="outputLanguage">
+<option value="python">Python</option>
+<option value="java">Java</option>
+<option value="javascript">JavaScript</option>
+<option value="c">C</option>
+<option value="cpp">C++</option>
+</select>
+
+<br>
+
+<button onclick="optimizeCode()">Optimize / Convert Code</button>
+
+<div class="output">
+<h3>Optimized / Converted Code</h3>
+<button class="copyBtn" onclick="copyCode()">Copy</button>
+<pre id="outputCode">Result will appear here...</pre>
+</div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
