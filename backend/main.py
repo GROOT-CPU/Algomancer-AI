@@ -4,7 +4,7 @@ import requests
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -20,6 +20,12 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 AI_MODEL = "openrouter/auto"
 
+DEFAULT_TIMEOUT = 90
+
+
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
 
 app = FastAPI(
     title="Algomancer AI API",
@@ -27,7 +33,7 @@ app = FastAPI(
         "AI-powered code conversion, explanation, generation "
         "and general-purpose chatbot."
     ),
-    version="1.2.0"
+    version="1.3.0"
 )
 
 
@@ -85,17 +91,114 @@ class GenerateRequest(BaseModel):
     language: str
 
 
-# General chatbot message
-
 class ChatMessage(BaseModel):
     role: str
     content: str
 
 
-# General chatbot request
-
 class ChatRequest(BaseModel):
-    messages: list[ChatMessage]
+    messages: list[ChatMessage] = Field(default_factory=list)
+
+
+# ==========================================
+# SHARED OPENROUTER API FUNCTION
+# ==========================================
+
+def call_openrouter(messages, max_tokens=2000, timeout=DEFAULT_TIMEOUT):
+
+    if not API_KEY:
+        return None, "OpenRouter API key is not configured."
+
+    try:
+
+        response = requests.post(
+            OPENROUTER_URL,
+
+            headers={
+                "Authorization": f"Bearer {API_KEY}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://algomancer-frontend.onrender.com",
+                "X-Title": "Algomancer AI"
+            },
+
+            json={
+                "model": AI_MODEL,
+                "messages": messages,
+                "max_tokens": max_tokens
+            },
+
+            timeout=timeout
+        )
+
+        try:
+            data = response.json()
+
+        except ValueError:
+            return None, (
+                "OpenRouter returned an invalid response. "
+                f"HTTP status: {response.status_code}"
+            )
+
+        if not response.ok:
+
+            error_data = data.get("error", {})
+
+            error_message = (
+                error_data.get("message", "Unknown API error")
+                if isinstance(error_data, dict)
+                else str(error_data)
+            )
+
+            return None, (
+                f"OpenRouter API Error: {error_message}"
+            )
+
+        if "error" in data:
+
+            error_data = data["error"]
+
+            if isinstance(error_data, dict):
+                error_message = error_data.get(
+                    "message",
+                    "Unknown API error"
+                )
+            else:
+                error_message = str(error_data)
+
+            return None, f"OpenRouter API Error: {error_message}"
+
+        choices = data.get("choices")
+
+        if not choices:
+            return None, "OpenRouter returned no response choices."
+
+        message = choices[0].get("message", {})
+
+        content = message.get("content")
+
+        if isinstance(content, list):
+            content = "".join(
+                item.get("text", "")
+                for item in content
+                if isinstance(item, dict)
+            )
+
+        if not isinstance(content, str) or not content.strip():
+            return None, "The AI returned an empty response."
+
+        return content.strip(), None
+
+    except requests.exceptions.Timeout:
+
+        return None, "The AI request timed out. Please try again."
+
+    except requests.exceptions.RequestException as error:
+
+        return None, f"Connection error: {str(error)}"
+
+    except Exception as error:
+
+        return None, f"Server Error: {str(error)}"
 
 
 # ==========================================
@@ -105,11 +208,9 @@ class ChatRequest(BaseModel):
 @app.post("/optimize")
 async def optimize_code(request: CodeRequest):
 
-    if not API_KEY:
+    if not request.code.strip():
         return {
-            "optimized_code": (
-                "Server Error: OpenRouter API key is not configured."
-            )
+            "optimized_code": "Please enter some code to convert."
         }
 
     prompt = f"""
@@ -117,62 +218,36 @@ Convert the following {request.input_language} code into
 {request.output_language} and optimize it.
 
 IMPORTANT:
-Return ONLY the final code.
-Do NOT explain anything.
-Do NOT include headings.
-Do NOT include markdown formatting.
+- Return ONLY the final code.
+- Do NOT explain anything.
+- Do NOT include headings.
+- Do NOT include Markdown formatting.
+- Preserve the original program's functionality.
+- Use appropriate conventions for the target language.
 
-Code:
+CODE:
 {request.code}
 """
 
-    try:
-
-        response = requests.post(
-            OPENROUTER_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": AI_MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ]
-            },
-            timeout=60
-        )
-
-        data = response.json()
-
-        if "error" in data:
-            return {
-                "optimized_code": (
-                    f"API Error: {data['error']['message']}"
-                )
+    result, error = call_openrouter(
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
             }
+        ],
+        max_tokens=4000,
+        timeout=60
+    )
 
-        if "choices" not in data or not data["choices"]:
-            return {
-                "optimized_code": (
-                    "Unexpected API response from OpenRouter."
-                )
-            }
-
-        optimized_code = data["choices"][0]["message"]["content"]
-
+    if error:
         return {
-            "optimized_code": optimized_code.strip()
+            "optimized_code": error
         }
 
-    except Exception as e:
-
-        return {
-            "optimized_code": f"Server Error: {str(e)}"
-        }
+    return {
+        "optimized_code": result
+    }
 
 
 # ==========================================
@@ -181,13 +256,6 @@ Code:
 
 @app.post("/explain")
 async def explain_code(request: ExplainRequest):
-
-    if not API_KEY:
-        return {
-            "explanation": (
-                "Server Error: OpenRouter API key is not configured."
-            )
-        }
 
     if not request.code.strip():
         return {
@@ -215,8 +283,8 @@ Explain important statements and code blocks.
 Describe each function or method and its responsibility.
 
 5. TIME AND SPACE COMPLEXITY
-Explain the complexity when it can be determined.
-Do not invent complexity values if the code does not provide enough information.
+Explain complexity when it can be determined.
+Do not invent complexity values.
 
 6. EXAMPLE EXECUTION
 Provide a simple example of how the code works.
@@ -224,62 +292,34 @@ Provide a simple example of how the code works.
 IMPORTANT:
 - Use professional but beginner-friendly English.
 - Preserve technical accuracy.
-- Do not invent functionality that is not present.
-- Mention potential errors or limitations when relevant.
+- Do not invent functionality.
+- Mention potential errors or limitations.
 - Format the response using Markdown.
-- If the code is incomplete, clearly mention that.
+- Clearly mention if the code is incomplete.
 
 CODE:
 {request.code}
 """
 
-    try:
-
-        response = requests.post(
-            OPENROUTER_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": AI_MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ]
-            },
-            timeout=60
-        )
-
-        data = response.json()
-
-        if "error" in data:
-            return {
-                "explanation": (
-                    f"API Error: {data['error']['message']}"
-                )
+    result, error = call_openrouter(
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
             }
+        ],
+        max_tokens=3000,
+        timeout=60
+    )
 
-        if "choices" not in data or not data["choices"]:
-            return {
-                "explanation": (
-                    "Unexpected API response from OpenRouter."
-                )
-            }
-
-        explanation = data["choices"][0]["message"]["content"]
-
+    if error:
         return {
-            "explanation": explanation.strip()
+            "explanation": error
         }
 
-    except Exception as e:
-
-        return {
-            "explanation": f"Server Error: {str(e)}"
-        }
+    return {
+        "explanation": result
+    }
 
 
 # ==========================================
@@ -289,25 +329,12 @@ CODE:
 @app.post("/generate")
 async def generate_code(request: GenerateRequest):
 
-    # Check API key
-
-    if not API_KEY:
-        return {
-            "generated_code": (
-                "Server Error: OpenRouter API key is not configured."
-            )
-        }
-
-    # Validate prompt
-
     if not request.prompt.strip():
         return {
             "generated_code": (
                 "Please describe the program you want to generate."
             )
         }
-
-    # Validate language
 
     language = request.language.strip()
 
@@ -318,10 +345,6 @@ async def generate_code(request: GenerateRequest):
                 "Please select a supported language."
             )
         }
-
-    # ======================================
-    # LANGUAGE-SPECIFIC INSTRUCTIONS
-    # ======================================
 
     language_instructions = {
 
@@ -376,15 +399,15 @@ Generate TypeScript code with appropriate types and interfaces.
         "SQL": """
 Generate valid SQL queries.
 
-Use standard SQL syntax unless the user specifies a database
-such as MySQL, PostgreSQL, SQLite or SQL Server.
+Use standard SQL syntax unless the user specifies a database.
 
 Use appropriate CREATE, INSERT, SELECT, UPDATE, DELETE,
-JOIN, GROUP BY and other SQL operations when required.
+JOIN and GROUP BY operations when required.
 
 Do not invent table names or columns beyond the requirements.
+
 If a schema is missing, define a reasonable example schema
-when necessary and make it clear in SQL comments.
+when necessary and explain it using SQL comments.
 """,
 
         "Angular": """
@@ -394,37 +417,33 @@ Use Angular components, services, templates and dependency
 injection where appropriate.
 
 Follow modern Angular conventions.
-Use standalone components by default unless the user requests
-a different project structure.
+Use standalone components by default.
 
-When multiple files are necessary, separate them using clear
-file-name comments inside the generated output.
+When multiple files are necessary, separate them using
+clear file-name comments.
 """,
 
         "React": """
 Generate React application code.
 
-Use JavaScript JSX by default unless the user requests TypeScript.
+Use JavaScript JSX by default unless TypeScript is requested.
 
 Use functional components and React Hooks where appropriate.
 
 Follow modern React conventions.
-When multiple files are necessary, separate them using clear
-file-name comments inside the generated output.
+
+When multiple files are necessary, separate them using
+clear file-name comments.
 """
     }
 
     specific_instruction = language_instructions[language]
 
-    # ======================================
-    # AI GENERATION PROMPT
-    # ======================================
-
     prompt = f"""
 You are an expert software developer and software architect.
 
-Your task is to generate complete, correct and useful code
-based on the user's requirements.
+Generate complete, correct and useful code based on the
+user's requirements.
 
 SELECTED TECHNOLOGY:
 {language}
@@ -438,87 +457,42 @@ USER REQUIREMENTS:
 IMPORTANT INSTRUCTIONS:
 
 1. Follow the selected technology strictly.
-2. Generate complete code whenever the requirements allow it.
+2. Generate complete code whenever requirements allow.
 3. Use correct syntax and appropriate conventions.
-4. Use meaningful variable, function and component names.
+4. Use meaningful variable and function names.
 5. Handle common errors and edge cases.
 6. Avoid unnecessary complexity.
-7. Add useful comments where they improve understanding.
-8. Do not invent requirements that the user has not requested.
-9. For frameworks, generate appropriate framework-specific code.
-10. For SQL, generate valid database queries.
-11. If multiple files are needed, clearly identify file names
-    using comments inside the output.
-12. Do not include explanations outside the generated code.
+7. Add useful comments where appropriate.
+8. Do not invent requirements.
+9. Generate framework-specific code when necessary.
+10. Generate valid SQL for SQL requests.
+11. Identify file names when multiple files are required.
+12. Do not include explanations outside generated code.
 13. Do not include Markdown code fences.
 14. Do not include introductory headings.
 
 Return ONLY the generated source code.
 """
 
-    # ======================================
-    # SEND REQUEST TO OPENROUTER
-    # ======================================
-
-    try:
-
-        response = requests.post(
-            OPENROUTER_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": AI_MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ]
-            },
-            timeout=60
-        )
-
-        data = response.json()
-
-        # Handle API errors
-
-        if "error" in data:
-            return {
-                "generated_code": (
-                    f"API Error: "
-                    f"{data['error'].get('message', 'Unknown API error')}"
-                )
+    result, error = call_openrouter(
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
             }
+        ],
+        max_tokens=4000,
+        timeout=60
+    )
 
-        # Validate response
-
-        if "choices" not in data or not data["choices"]:
-            return {
-                "generated_code": (
-                    "Unexpected API response from OpenRouter."
-                )
-            }
-
-        generated_code = data["choices"][0]["message"]["content"]
-
-        if not generated_code:
-            return {
-                "generated_code": (
-                    "The AI did not generate any code. Please try again."
-                )
-            }
-
+    if error:
         return {
-            "generated_code": generated_code.strip()
+            "generated_code": error
         }
 
-    except Exception as e:
-
-        return {
-            "generated_code": f"Server Error: {str(e)}"
-        }
+    return {
+        "generated_code": result
+    }
 
 
 # ==========================================
@@ -528,27 +502,12 @@ Return ONLY the generated source code.
 @app.post("/chat")
 async def chat(request: ChatRequest):
 
-    # Check API key
-
-    if not API_KEY:
-        return {
-            "reply": (
-                "Server Error: OpenRouter API key is not configured."
-            )
-        }
-
-    # Validate messages
-
     if not request.messages:
         return {
             "reply": "Please enter a message."
         }
 
-    # Keep latest 20 messages
-
     conversation_history = request.messages[-20:]
-
-    # Build AI conversation
 
     messages = [
         {
@@ -579,30 +538,26 @@ SUPPORTED SUBJECTS INCLUDE:
 
 ANSWERING INSTRUCTIONS:
 
-1. Understand the user's actual question before answering.
-2. Answer questions directly and accurately.
-3. Explain complicated subjects in simple language when useful.
+1. Understand the user's actual question.
+2. Answer directly and accurately.
+3. Explain complicated subjects in simple language.
 4. Give detailed step-by-step instructions when requested.
-5. Provide examples where they improve understanding.
-6. Remember and use the previous conversation messages.
-7. Answer follow-up questions using the conversation context.
-8. Use Markdown formatting for readable answers.
-9. Use code blocks when presenting programming code.
-10. Do not restrict answers to programming-related topics.
-11. Do not invent facts, sources or information.
-12. If you are uncertain, clearly communicate the uncertainty.
-13. If a question requires current information that you cannot
-    verify, explain that limitation.
-14. Ask a clarification question only when it is necessary.
+5. Provide examples when useful.
+6. Remember previous conversation messages.
+7. Answer follow-up questions using conversation context.
+8. Use Markdown formatting.
+9. Use code blocks for programming code.
+10. Do not restrict answers to programming.
+11. Do not invent facts or sources.
+12. Communicate uncertainty clearly.
+13. Explain limitations when current information cannot be verified.
+14. Ask clarification only when necessary.
 15. Be polite, professional, helpful and conversational.
 
 You are a general-purpose assistant, not just a coding assistant.
-Help users with as many different subjects and tasks as possible.
 """
         }
     ]
-
-    # Add conversation history
 
     for message in conversation_history:
 
@@ -611,15 +566,15 @@ Help users with as many different subjects and tasks as possible.
                 "reply": "Invalid conversation message role."
             }
 
-        if not message.content.strip():
+        content = message.content.strip()
+
+        if not content:
             continue
 
         messages.append({
             "role": message.role,
-            "content": message.content.strip()
+            "content": content
         })
-
-    # Check for a user message
 
     if not any(
         message["role"] == "user"
@@ -630,72 +585,26 @@ Help users with as many different subjects and tasks as possible.
         }
 
     # ======================================
-    # SEND REQUEST TO OPENROUTER
+    # CHATBOT REQUEST
     # ======================================
 
-    try:
+    result, error = call_openrouter(
+        messages=messages,
 
-        response = requests.post(
-            OPENROUTER_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": AI_MODEL,
-                "messages": messages
-            },
-            timeout=90
-        )
+        # Reduced from the previous default of 65,536.
+        max_tokens=2000,
 
-        data = response.json()
+        timeout=DEFAULT_TIMEOUT
+    )
 
-        # Handle API errors
-
-        if "error" in data:
-            return {
-                "reply": (
-                    "AI API Error: "
-                    f"{data['error'].get('message', 'Unknown API error')}"
-                )
-            }
-
-        # Validate response
-
-        if "choices" not in data or not data["choices"]:
-            return {
-                "reply": (
-                    "Unexpected response from the AI service."
-                )
-            }
-
-        reply = data["choices"][0]["message"].get("content")
-
-        if not reply:
-            return {
-                "reply": (
-                    "The AI could not generate a response. "
-                    "Please try again."
-                )
-            }
-
+    if error:
         return {
-            "reply": reply.strip()
+            "reply": f"AI API Error: {error}"
         }
 
-    except requests.exceptions.Timeout:
-
-        return {
-            "reply": (
-                "The AI response took too long. Please try again."
-            )
-        }
-
-    except Exception as e:
-
-        return {
-            "reply": f"Server Error: {str(e)}"
-        }
+    return {
+        "reply": result
+    }
 
 
 # ==========================================
@@ -716,7 +625,9 @@ async def home():
             "General AI Chatbot"
         ],
 
-        "supported_generation_languages": list(
+        "supported_generation_languages": sorted(
             SUPPORTED_LANGUAGES
-        )
+        ),
+
+        "model": AI_MODEL
     }
