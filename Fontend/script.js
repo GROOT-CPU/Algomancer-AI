@@ -3,9 +3,10 @@
 // API CONFIGURATION
 // ==========================================
 
-window.API_URL = ["localhost", "127.0.0.1"].includes(
-    window.location.hostname
-)
+window.API_URL = [
+    "localhost",
+    "127.0.0.1"
+].includes(window.location.hostname)
     ? "http://127.0.0.1:8000"
     : "https://algomancer-backend.onrender.com";
 
@@ -18,18 +19,38 @@ const API_URL = window.API_URL;
 
 function initializeAlgomancerChatbot() {
 
+    // Prevent duplicate initialization.
+    if (window.algomancerChatbotInitialized) {
+        return;
+    }
+
     // ==========================================
     // HTML ELEMENTS
     // ==========================================
 
-    const chatMessages = document.getElementById("chatMessages");
-    const chatInput = document.getElementById("chatInput");
-    const sendChatButton = document.getElementById("sendChatButton");
-    const newChatButton = document.getElementById("newChatButton");
-    const clearChatButton = document.getElementById("clearChatButton");
-    const chatTypingIndicator = document.getElementById("chatTypingIndicator");
-    const chatCharacterCount = document.getElementById("chatCharacterCount");
-    const chatStatus = document.getElementById("chatStatus");
+    const chatMessages =
+        document.getElementById("chatMessages");
+
+    const chatInput =
+        document.getElementById("chatInput");
+
+    const sendChatButton =
+        document.getElementById("sendChatButton");
+
+    const newChatButton =
+        document.getElementById("newChatButton");
+
+    const clearChatButton =
+        document.getElementById("clearChatButton");
+
+    const chatTypingIndicator =
+        document.getElementById("chatTypingIndicator");
+
+    const chatCharacterCount =
+        document.getElementById("chatCharacterCount");
+
+    const chatStatus =
+        document.getElementById("chatStatus");
 
     const requiredElements = [
         chatMessages,
@@ -43,13 +64,16 @@ function initializeAlgomancerChatbot() {
     ];
 
     if (requiredElements.some(element => !element)) {
+
         console.error(
-            "Chatbot initialization failed: Required HTML elements are missing. Check index.html IDs."
+            "Chatbot initialization failed. Check the HTML element IDs."
         );
+
         return;
     }
 
-    // Prevent accidental form submission/reload.
+    window.algomancerChatbotInitialized = true;
+
     sendChatButton.type = "button";
     newChatButton.type = "button";
     clearChatButton.type = "button";
@@ -59,10 +83,15 @@ function initializeAlgomancerChatbot() {
     // ==========================================
 
     let chatHistory = [];
+
     let isChatLoading = false;
 
     const MAX_MESSAGE_LENGTH = 12000;
+
     const MAX_HISTORY_MESSAGES = 20;
+
+    const originalSendButtonHTML =
+        sendChatButton.innerHTML;
 
     // ==========================================
     // STATUS MESSAGE
@@ -73,14 +102,15 @@ function initializeAlgomancerChatbot() {
         chatStatus.textContent = message;
 
         chatStatus.className = type
-            ? `chat-status ${type}`
-            : "chat-status";
+            ? `status-message ${type}`
+            : "status-message";
     }
 
     function clearChatStatus() {
 
         chatStatus.textContent = "";
-        chatStatus.className = "chat-status";
+
+        chatStatus.className = "status-message";
     }
 
     // ==========================================
@@ -89,7 +119,8 @@ function initializeAlgomancerChatbot() {
 
     function scrollChatToBottom() {
 
-        chatMessages.scrollTop = chatMessages.scrollHeight;
+        chatMessages.scrollTop =
+            chatMessages.scrollHeight;
     }
 
     // ==========================================
@@ -111,11 +142,15 @@ function initializeAlgomancerChatbot() {
 
             } catch (error) {
 
-                console.error("Markdown rendering error:", error);
+                console.error(
+                    "Markdown rendering error:",
+                    error
+                );
             }
         }
 
-        const safeText = document.createElement("div");
+        const safeText =
+            document.createElement("div");
 
         safeText.textContent = content;
 
@@ -128,25 +163,32 @@ function initializeAlgomancerChatbot() {
 
     function createChatMessage(role, content) {
 
-        const messageWrapper = document.createElement("div");
+        const messageWrapper =
+            document.createElement("div");
 
         messageWrapper.className =
             `chat-message ${role}-message`;
 
-        const messageAvatar = document.createElement("div");
+        const messageAvatar =
+            document.createElement("div");
 
-        messageAvatar.className = "chat-message-avatar";
+        messageAvatar.className =
+            "chat-message-avatar";
 
         messageAvatar.textContent =
             role === "user" ? "You" : "✦";
 
-        const messageContent = document.createElement("div");
+        const messageContent =
+            document.createElement("div");
 
-        messageContent.className = "chat-message-content";
+        messageContent.className =
+            "chat-message-content";
 
-        const messageBody = document.createElement("div");
+        const messageBody =
+            document.createElement("div");
 
-        messageBody.className = "chat-message-body";
+        messageBody.className =
+            "chat-message-body";
 
         if (role === "assistant") {
 
@@ -160,7 +202,10 @@ function initializeAlgomancerChatbot() {
 
         messageContent.appendChild(messageBody);
 
-        // Assistant message copy button.
+        // ==========================================
+        // COPY ASSISTANT MESSAGE
+        // ==========================================
+
         if (role === "assistant") {
 
             const messageActions =
@@ -173,30 +218,41 @@ function initializeAlgomancerChatbot() {
                 document.createElement("button");
 
             copyButton.type = "button";
-            copyButton.className = "chat-copy-button";
+
+            copyButton.className =
+                "chat-copy-button";
+
             copyButton.textContent = "Copy";
 
-            copyButton.addEventListener("click", async () => {
+            copyButton.addEventListener(
+                "click",
+                async () => {
 
-                try {
+                    try {
 
-                    await navigator.clipboard.writeText(content);
+                        await navigator.clipboard.writeText(
+                            content
+                        );
 
-                    copyButton.textContent = "Copied!";
+                        copyButton.textContent = "Copied!";
 
-                    setTimeout(() => {
+                        setTimeout(() => {
 
-                        copyButton.textContent = "Copy";
+                            copyButton.textContent = "Copy";
 
-                    }, 1500);
+                        }, 1500);
 
-                } catch (error) {
+                    } catch (error) {
 
-                    console.error("Copy error:", error);
+                        console.error(
+                            "Copy error:",
+                            error
+                        );
 
-                    copyButton.textContent = "Failed";
+                        copyButton.textContent = "Failed";
+                    }
                 }
-            });
+            );
 
             messageActions.appendChild(copyButton);
 
@@ -204,6 +260,7 @@ function initializeAlgomancerChatbot() {
         }
 
         messageWrapper.appendChild(messageAvatar);
+
         messageWrapper.appendChild(messageContent);
 
         chatMessages.appendChild(messageWrapper);
@@ -246,8 +303,15 @@ function initializeAlgomancerChatbot() {
 
         chatInput.disabled = isLoading;
 
-        sendChatButton.textContent =
-            isLoading ? "Sending..." : "Send";
+        if (isLoading) {
+
+            sendChatButton.textContent = "Sending...";
+
+        } else {
+
+            sendChatButton.innerHTML =
+                originalSendButtonHTML;
+        }
     }
 
     // ==========================================
@@ -270,26 +334,31 @@ function initializeAlgomancerChatbot() {
 
     function getBackendError(data, status) {
 
-        if (typeof data.detail === "string") {
+        if (
+            data &&
+            typeof data.detail === "string"
+        ) {
             return data.detail;
         }
 
-        if (Array.isArray(data.detail)) {
+        if (
+            data &&
+            Array.isArray(data.detail)
+        ) {
 
             return data.detail
                 .map(item => item.msg || JSON.stringify(item))
                 .join(", ");
         }
 
-        if (typeof data.reply === "string") {
-            return data.reply;
-        }
-
-        if (typeof data.message === "string") {
+        if (
+            data &&
+            typeof data.message === "string"
+        ) {
             return data.message;
         }
 
-        return `Backend returned HTTP ${status}`;
+        return `Backend returned HTTP ${status}.`;
     }
 
     // ==========================================
@@ -303,7 +372,9 @@ function initializeAlgomancerChatbot() {
         }
 
         const userMessage = (
-            message !== null ? message : chatInput.value
+            message !== null
+                ? message
+                : chatInput.value
         ).trim();
 
         if (!userMessage) {
@@ -321,14 +392,14 @@ function initializeAlgomancerChatbot() {
         if (userMessage.length > MAX_MESSAGE_LENGTH) {
 
             showChatStatus(
-                "Your message is too long. Maximum 12000 characters.",
+                "Message exceeds the 12000 character limit.",
                 "error"
             );
 
             return;
         }
 
-        if (!window.API_URL) {
+        if (!API_URL) {
 
             showChatStatus(
                 "Chatbot API URL is not configured.",
@@ -342,7 +413,10 @@ function initializeAlgomancerChatbot() {
 
         removeChatWelcome();
 
-        createChatMessage("user", userMessage);
+        createChatMessage(
+            "user",
+            userMessage
+        );
 
         chatInput.value = "";
 
@@ -353,7 +427,8 @@ function initializeAlgomancerChatbot() {
             content: userMessage
         });
 
-        chatHistory = chatHistory.slice(-MAX_HISTORY_MESSAGES);
+        chatHistory =
+            chatHistory.slice(-MAX_HISTORY_MESSAGES);
 
         setChatLoading(true);
 
@@ -362,7 +437,7 @@ function initializeAlgomancerChatbot() {
         try {
 
             console.log(
-                "Sending chatbot request to:",
+                "Chatbot request:",
                 `${API_URL}/chat`
             );
 
@@ -382,7 +457,8 @@ function initializeAlgomancerChatbot() {
                 }
             );
 
-            const responseText = await response.text();
+            const responseText =
+                await response.text();
 
             let data;
 
@@ -390,17 +466,20 @@ function initializeAlgomancerChatbot() {
 
                 data = JSON.parse(responseText);
 
-            } catch {
+            } catch (error) {
 
                 throw new Error(
-                    "Backend returned an invalid JSON response."
+                    "Backend returned an invalid response. Check the backend deployment."
                 );
             }
 
             if (!response.ok) {
 
                 throw new Error(
-                    getBackendError(data, response.status)
+                    getBackendError(
+                        data,
+                        response.status
+                    )
                 );
             }
 
@@ -410,7 +489,7 @@ function initializeAlgomancerChatbot() {
             ) {
 
                 throw new Error(
-                    "The AI did not return a valid response."
+                    "The AI response format is invalid. Expected a reply field."
                 );
             }
 
@@ -423,23 +502,18 @@ function initializeAlgomancerChatbot() {
                 );
             }
 
-            if (
-                aiReply.startsWith("Server Error:") ||
-                aiReply.startsWith("AI API Error:") ||
-                aiReply.startsWith("Unexpected response")
-            ) {
-
-                throw new Error(aiReply);
-            }
-
             chatHistory.push({
                 role: "assistant",
                 content: aiReply
             });
 
-            chatHistory = chatHistory.slice(-MAX_HISTORY_MESSAGES);
+            chatHistory =
+                chatHistory.slice(-MAX_HISTORY_MESSAGES);
 
-            createChatMessage("assistant", aiReply);
+            createChatMessage(
+                "assistant",
+                aiReply
+            );
 
             showChatStatus(
                 "Response generated successfully.",
@@ -447,23 +521,33 @@ function initializeAlgomancerChatbot() {
             );
 
             console.log(
-                "Algomancer AI chatbot response received successfully."
+                "Chatbot response received successfully."
             );
 
         } catch (error) {
 
             console.error(
-                "Algomancer AI chatbot error:",
+                "Chatbot request failed:",
                 error
             );
 
-            // Keep the user message in history so they can retry.
-            const errorMessage =
-                error.message === "Failed to fetch"
-                    ? "Unable to connect to the chatbot backend. Check your internet connection or backend server."
-                    : `Chat failed: ${error.message}`;
+            let errorMessage;
 
-            showChatStatus(errorMessage, "error");
+            if (error.name === "TypeError") {
+
+                errorMessage =
+                    "Unable to connect to the backend. Check your internet connection, backend URL and CORS settings.";
+
+            } else {
+
+                errorMessage =
+                    `Chat failed: ${error.message}`;
+            }
+
+            showChatStatus(
+                errorMessage,
+                "error"
+            );
 
         } finally {
 
@@ -535,6 +619,7 @@ function initializeAlgomancerChatbot() {
                     </button>
 
                 </div>
+
             </div>
         `;
 
@@ -569,67 +654,84 @@ function initializeAlgomancerChatbot() {
     // SUGGESTED PROMPTS
     // ==========================================
 
-    chatMessages.addEventListener("click", event => {
+    chatMessages.addEventListener(
+        "click",
+        event => {
 
-        const suggestion =
-            event.target.closest(".chat-suggestion");
+            const suggestion =
+                event.target.closest(".chat-suggestion");
 
-        if (!suggestion) {
-            return;
+            if (!suggestion) {
+                return;
+            }
+
+            const prompt =
+                suggestion.dataset.prompt;
+
+            if (!prompt || isChatLoading) {
+                return;
+            }
+
+            chatInput.value = prompt;
+
+            updateChatCharacterCount();
+
+            sendChatMessage(prompt);
         }
-
-        const prompt = suggestion.dataset.prompt;
-
-        if (!prompt || isChatLoading) {
-            return;
-        }
-
-        chatInput.value = prompt;
-
-        updateChatCharacterCount();
-
-        sendChatMessage(prompt);
-    });
+    );
 
     // ==========================================
     // SEND BUTTON EVENT
     // ==========================================
 
-    sendChatButton.addEventListener("click", event => {
+    sendChatButton.addEventListener(
+        "click",
+        event => {
 
-        event.preventDefault();
+            event.preventDefault();
 
-        sendChatMessage();
-    });
+            console.log(
+                "Send button clicked."
+            );
+
+            sendChatMessage();
+        }
+    );
 
     // ==========================================
     // KEYBOARD SUPPORT
     // ==========================================
 
-    chatInput.addEventListener("keydown", event => {
+    chatInput.addEventListener(
+        "keydown",
+        event => {
 
-        if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !event.isComposing
-        ) {
+            if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.isComposing
+            ) {
 
-            event.preventDefault();
+                event.preventDefault();
 
-            sendChatMessage();
+                sendChatMessage();
+            }
         }
-    });
+    );
 
     // ==========================================
     // INPUT EVENTS
     // ==========================================
 
-    chatInput.addEventListener("input", () => {
+    chatInput.addEventListener(
+        "input",
+        () => {
 
-        updateChatCharacterCount();
+            updateChatCharacterCount();
 
-        clearChatStatus();
-    });
+            clearChatStatus();
+        }
+    );
 
     // ==========================================
     // NEW CHAT BUTTON
@@ -660,7 +762,7 @@ function initializeAlgomancerChatbot() {
     );
 
     // ==========================================
-    // INITIALIZE CHATBOT
+    // INITIALIZATION
     // ==========================================
 
     updateChatCharacterCount();
