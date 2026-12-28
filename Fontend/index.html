@@ -6,11 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Algomancer AI | Intelligent Code Converter & Explainer</title>
+    <title>Algomancer AI | Intelligent Code Converter, Explainer & Generator</title>
 
     <meta
         name="description"
-        content="Convert, optimize and understand code across multiple programming languages with Algomancer AI."
+        content="Convert, optimize, explain and generate code across multiple programming languages with Algomancer AI."
     >
 
     <meta name="theme-color" content="#ffffff">
@@ -68,6 +68,10 @@
                 AI Explanation
             </a>
 
+            <a href="#generator">
+                AI Code Generator
+            </a>
+
             <a href="#features">
                 Features
             </a>
@@ -113,7 +117,7 @@
 
             <p class="hero-description">
 
-                Convert, optimize and understand your code with AI.
+                Convert, optimize, understand and generate your code with AI.
                 Write once, transform anywhere.
 
             </p>
@@ -139,8 +143,6 @@
 
         <section class="converter-section" id="converter">
 
-
-            <!-- SECTION HEADING -->
 
             <div class="section-heading">
 
@@ -416,8 +418,6 @@ Start writing or paste your code to begin."
         >
 
 
-            <!-- EXPLANATION HEADING -->
-
             <div class="section-heading">
 
                 <div>
@@ -475,9 +475,7 @@ Start writing or paste your code to begin."
 
 
 
-            <!-- =====================================
-                 EXPLANATION WORKSPACE
-            ====================================== -->
+            <!-- EXPLANATION WORKSPACE -->
 
             <div class="editor-grid explanation-workspace">
 
@@ -486,8 +484,6 @@ Start writing or paste your code to begin."
 
                 <div class="editor-panel explanation-editor-panel">
 
-
-                    <!-- EDITOR HEADER -->
 
                     <div class="editor-header editor-panel-header">
 
@@ -511,8 +507,6 @@ Start writing or paste your code to begin."
 
 
 
-                    <!-- CODE TEXTAREA -->
-
                     <textarea
                         id="explainCodeInput"
                         spellcheck="false"
@@ -529,8 +523,6 @@ print(calculate_bonus(50000))"
                     ></textarea>
 
 
-
-                    <!-- EDITOR FOOTER -->
 
                     <div class="editor-footer editor-panel-footer">
 
@@ -559,8 +551,6 @@ print(calculate_bonus(50000))"
                 <div class="editor-panel output-panel result-panel">
 
 
-                    <!-- OUTPUT HEADER -->
-
                     <div class="editor-header result-panel-header">
 
                         <div class="editor-title">
@@ -580,8 +570,6 @@ print(calculate_bonus(50000))"
 
 
 
-                    <!-- MARKDOWN OUTPUT -->
-
                     <div
                         id="explanationOutput"
                         class="explanation-output"
@@ -590,8 +578,6 @@ print(calculate_bonus(50000))"
                     >Your code explanation will appear here...</div>
 
 
-
-                    <!-- OUTPUT FOOTER -->
 
                     <div class="editor-footer result-panel-footer">
 
@@ -651,14 +637,275 @@ print(calculate_bonus(50000))"
 
 
 
-            <!-- EXPLANATION STATUS -->
-
             <div
                 id="explainStatusMessage"
                 class="status-message"
                 role="status"
                 aria-live="polite"
             ></div>
+
+
+        </section>
+
+
+
+        <!-- =====================================
+             AI CODE GENERATOR SECTION
+        ====================================== -->
+
+        <section
+            class="converter-section generator-section"
+            id="generator"
+        >
+
+
+            <!-- GENERATOR HEADING -->
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-label">
+                        AI POWERED DEVELOPMENT
+                    </span>
+
+                    <h2>AI Code Generator</h2>
+
+                    <p>
+                        Turn your ideas into working code with AI.
+                    </p>
+
+                </div>
+
+
+                <div class="workspace-badge">
+
+                    <span class="status-dot"></span>
+
+                    Ready to generate
+
+                </div>
+
+            </div>
+
+
+
+            <!-- GENERATOR DESCRIPTION -->
+
+            <p class="generator-description">
+
+                Describe your programming requirements in simple English.
+                Algomancer AI will generate code using your selected
+                programming language.
+
+            </p>
+
+
+
+            <!-- PROGRAMMING LANGUAGE SELECTION -->
+
+            <div class="generator-language-toolbar">
+
+                <div class="language-field">
+
+                    <label for="generatorLanguage">
+                        PROGRAMMING LANGUAGE
+                    </label>
+
+
+                    <select id="generatorLanguage">
+
+                        <option value="Python">Python</option>
+                        <option value="Java">Java</option>
+                        <option value="C">C</option>
+                        <option value="C++">C++</option>
+                        <option value="JavaScript">JavaScript</option>
+                        <option value="C#">C#</option>
+                        <option value="PHP">PHP</option>
+                        <option value="Go">Go</option>
+                        <option value="Ruby">Ruby</option>
+                        <option value="TypeScript">TypeScript</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- GENERATOR INPUT PANEL -->
+
+            <div class="generator-input-panel">
+
+
+                <!-- INPUT HEADER -->
+
+                <div class="generator-panel-header">
+
+                    <div class="editor-title">
+
+                        <span class="editor-dot source-dot"></span>
+
+                        <span>Describe Your Requirements</span>
+
+                    </div>
+
+
+                    <span class="editor-language">
+                        PROMPT
+                    </span>
+
+                </div>
+
+
+
+                <!-- REQUIREMENTS TEXTAREA -->
+
+                <textarea
+                    id="generatorPrompt"
+                    spellcheck="false"
+                    autocomplete="off"
+                    placeholder="Example: Create a Python program to check whether a number is prime. Include user input, validation and clear output."
+                    aria-label="Describe the code you want to generate"
+                ></textarea>
+
+
+
+                <!-- INPUT FOOTER -->
+
+                <div class="generator-panel-footer">
+
+                    <span>
+                        Describe what your program should do.
+                    </span>
+
+
+                    <button
+                        type="button"
+                        class="text-button"
+                        id="clearGeneratorButton"
+                    >
+                        Clear
+                    </button>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- GENERATE BUTTON -->
+
+            <div class="generator-actions">
+
+
+                <div class="conversion-info">
+
+                    <span class="sparkle">✦</span>
+
+                    Powered by OpenRouter AI
+
+                </div>
+
+
+
+                <button
+                    type="button"
+                    id="generateButton"
+                    class="convert-button"
+                >
+
+                    <span class="sparkle">✦</span>
+
+                    <span id="generateButtonText">
+                        Generate Code
+                    </span>
+
+                    <span class="button-arrow">→</span>
+
+                </button>
+
+
+            </div>
+
+
+
+            <!-- GENERATOR STATUS -->
+
+            <div
+                id="generatorStatus"
+                class="status-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+
+
+            <!-- GENERATED CODE OUTPUT -->
+
+            <div class="generator-output-panel">
+
+
+                <!-- OUTPUT HEADER -->
+
+                <div class="generator-panel-header">
+
+                    <div class="editor-title">
+
+                        <span class="editor-dot output-dot"></span>
+
+                        <span>Generated Code</span>
+
+                    </div>
+
+
+                    <div class="output-actions">
+
+                        <span
+                            class="editor-language"
+                            id="generatedLanguageLabel"
+                        >
+                            PYTHON
+                        </span>
+
+
+                        <button
+                            type="button"
+                            class="text-button"
+                            id="copyGeneratedCode"
+                        >
+                            Copy Code
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- GENERATED CODE DISPLAY -->
+
+                <pre
+                    id="generatedCode"
+                    aria-live="polite"
+                ><code>Your generated code will appear here...</code></pre>
+
+
+
+                <!-- OUTPUT FOOTER -->
+
+                <div class="generator-panel-footer">
+
+                    <span>
+                        AI-generated source code
+                    </span>
+
+                </div>
+
+
+            </div>
 
 
         </section>
@@ -686,8 +933,8 @@ print(calculate_bonus(50000))"
 
 
                 <p>
-                    Everything you need for smarter code transformation
-                    and understanding.
+                    Everything you need for smarter code transformation,
+                    generation and understanding.
                 </p>
 
             </div>

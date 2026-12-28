@@ -4,7 +4,9 @@
 ========================================= */
 
 
-/* AUTO SWITCH LOCAL / DEPLOYED BACKEND */
+/* =========================================
+   AUTO SWITCH LOCAL / DEPLOYED BACKEND
+========================================= */
 
 const isLocal = ["localhost", "127.0.0.1"].includes(
     window.location.hostname
@@ -87,6 +89,47 @@ const explainStatusMessage = document.getElementById(
 
 
 /* =========================================
+   GET AI CODE GENERATOR HTML ELEMENTS
+========================================= */
+
+const generatorLanguage = document.getElementById(
+    "generatorLanguage"
+);
+
+const generatorPrompt = document.getElementById(
+    "generatorPrompt"
+);
+
+const clearGeneratorButton = document.getElementById(
+    "clearGeneratorButton"
+);
+
+const generateButton = document.getElementById(
+    "generateButton"
+);
+
+const generateButtonText = document.getElementById(
+    "generateButtonText"
+);
+
+const generatorStatus = document.getElementById(
+    "generatorStatus"
+);
+
+const generatedLanguageLabel = document.getElementById(
+    "generatedLanguageLabel"
+);
+
+const copyGeneratedCode = document.getElementById(
+    "copyGeneratedCode"
+);
+
+const generatedCode = document.getElementById(
+    "generatedCode"
+);
+
+
+/* =========================================
    INITIAL VALUES
 ========================================= */
 
@@ -96,9 +139,14 @@ const DEFAULT_OUTPUT =
 const DEFAULT_EXPLANATION =
     "Your code explanation will appear here...";
 
+const DEFAULT_GENERATED_CODE =
+    "Your generated code will appear here...";
+
 let hasConvertedCode = false;
 
 let hasExplanation = false;
+
+let hasGeneratedCode = false;
 
 
 /* =========================================
@@ -401,7 +449,7 @@ function downloadCode() {
     };
 
     const extension =
-        extensionMap[outputLanguage.value];
+        extensionMap[outputLanguage.value] || "txt";
 
     const blob = new Blob(
         [code],
@@ -762,6 +810,280 @@ function clearExplanationCode() {
 
 
 /* =========================================
+   AI CODE GENERATOR
+========================================= */
+
+/* UPDATE GENERATOR LANGUAGE LABEL */
+
+function updateGeneratorLanguageLabel() {
+
+    generatedLanguageLabel.textContent =
+        generatorLanguage.value.toUpperCase();
+}
+
+
+/* GENERATOR STATUS MESSAGE */
+
+function showGeneratorStatus(message, type) {
+
+    generatorStatus.textContent = message;
+
+    generatorStatus.className =
+        `status-message ${type}`;
+}
+
+
+function clearGeneratorStatus() {
+
+    generatorStatus.textContent = "";
+
+    generatorStatus.className = "status-message";
+}
+
+
+/* RESET GENERATED CODE */
+
+function resetGeneratedCode() {
+
+    generatedCode.textContent =
+        DEFAULT_GENERATED_CODE;
+
+    hasGeneratedCode = false;
+}
+
+
+/* GENERATOR LOADING STATE */
+
+function setGeneratorLoading(isLoading) {
+
+    generateButton.disabled = isLoading;
+
+    if (isLoading) {
+
+        generateButtonText.textContent =
+            "Generating...";
+
+    } else {
+
+        generateButtonText.textContent =
+            "Generate Code";
+    }
+}
+
+
+/* GENERATE CODE USING AI */
+
+async function generateCode() {
+
+    const prompt = generatorPrompt.value.trim();
+
+    const language = generatorLanguage.value;
+
+    clearGeneratorStatus();
+
+    // Validate prompt
+
+    if (!prompt) {
+
+        showGeneratorStatus(
+            "Please describe the code you want to generate.",
+            "error"
+        );
+
+        generatorPrompt.focus();
+
+        return;
+    }
+
+    // Reset previous generated code
+
+    resetGeneratedCode();
+
+    // Start loading
+
+    setGeneratorLoading(true);
+
+    showGeneratorStatus(
+        "Algomancer AI is generating your code. Please wait...",
+        "loading"
+    );
+
+    try {
+
+        console.log(
+            "Code Generator API URL:",
+            `${API_URL}/generate`
+        );
+
+        const response = await fetch(`${API_URL}/generate`, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                prompt: prompt,
+
+                language: language
+
+            })
+
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+
+            data = JSON.parse(responseText);
+
+        } catch {
+
+            throw new Error(
+                "Backend returned an invalid JSON response."
+            );
+        }
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.message ||
+                `Backend returned HTTP ${response.status}`
+            );
+        }
+
+        if (
+            !data.generated_code ||
+            typeof data.generated_code !== "string"
+        ) {
+
+            throw new Error(
+                "No generated code was returned by the backend."
+            );
+        }
+
+        const result = data.generated_code.trim();
+
+        if (!result) {
+
+            throw new Error(
+                "The AI returned empty code. Please try again."
+            );
+        }
+
+        if (
+            result.startsWith("Server Error:") ||
+            result.startsWith("API Error:") ||
+            result.startsWith("Unexpected API response:")
+        ) {
+
+            throw new Error(result);
+        }
+
+        // Display generated code safely
+
+        generatedCode.textContent = result;
+
+        hasGeneratedCode = true;
+
+        updateGeneratorLanguageLabel();
+
+        showGeneratorStatus(
+            "Code generated successfully! Your result is ready.",
+            "success"
+        );
+
+        console.log(
+            "AI code generation successful."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Algomancer AI code generation error:",
+            error
+        );
+
+        resetGeneratedCode();
+
+        showGeneratorStatus(
+            error.message.includes("Failed to fetch")
+                ? "Unable to connect to the backend. Please check the server and try again."
+                : `Code generation failed: ${error.message}`,
+            "error"
+        );
+
+    } finally {
+
+        setGeneratorLoading(false);
+    }
+}
+
+
+/* =========================================
+   COPY GENERATED CODE
+========================================= */
+
+async function copyGeneratedCodeToClipboard() {
+
+    if (!hasGeneratedCode) {
+
+        showGeneratorStatus(
+            "There is no generated code to copy yet.",
+            "error"
+        );
+
+        return;
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(
+            generatedCode.textContent
+        );
+
+        showGeneratorStatus(
+            "Generated code copied to clipboard!",
+            "success"
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Generator clipboard error:",
+            error
+        );
+
+        showGeneratorStatus(
+            "Unable to copy. Please copy the code manually.",
+            "error"
+        );
+    }
+}
+
+
+/* =========================================
+   CLEAR GENERATOR INPUT
+========================================= */
+
+function clearGeneratorInput() {
+
+    generatorPrompt.value = "";
+
+    resetGeneratedCode();
+
+    clearGeneratorStatus();
+
+    generatorPrompt.focus();
+}
+
+
+/* =========================================
    EVENT LISTENERS - CONVERTER
 ========================================= */
 
@@ -852,6 +1174,34 @@ explainCodeInput.addEventListener("input", () => {
 
 
 /* =========================================
+   EVENT LISTENERS - AI CODE GENERATOR
+========================================= */
+
+generateButton.addEventListener(
+    "click",
+    generateCode
+);
+
+copyGeneratedCode.addEventListener(
+    "click",
+    copyGeneratedCodeToClipboard
+);
+
+clearGeneratorButton.addEventListener(
+    "click",
+    clearGeneratorInput
+);
+
+generatorLanguage.addEventListener("change", () => {
+
+    updateGeneratorLanguageLabel();
+
+    clearGeneratorStatus();
+
+});
+
+
+/* =========================================
    INITIALIZE FRONTEND
 ========================================= */
 
@@ -866,6 +1216,13 @@ updateExplanationLanguageLabel();
 updateExplanationLineCount();
 
 resetExplanation();
+
+updateGeneratorLanguageLabel();
+
+resetGeneratedCode();
+
+
+/* FRONTEND INITIALIZED */
 
 console.log(
     "Algomancer AI frontend initialized successfully."
