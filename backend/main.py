@@ -12,16 +12,14 @@ from fastapi.middleware.cors import CORSMiddleware
 # ENVIRONMENT CONFIGURATION
 # ==========================================
 
-# Load local .env file (Render uses its own environment variables)
 load_dotenv()
 
-# Read OpenRouter API key securely
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 app = FastAPI(
     title="Algomancer AI API",
     description="AI-powered code conversion, explanation and generation.",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 
@@ -39,23 +37,41 @@ app.add_middleware(
 
 
 # ==========================================
+# SUPPORTED GENERATOR LANGUAGES
+# ==========================================
+
+SUPPORTED_LANGUAGES = {
+    "Python",
+    "Java",
+    "C",
+    "C++",
+    "JavaScript",
+    "C#",
+    "PHP",
+    "Go",
+    "Ruby",
+    "TypeScript",
+    "SQL",
+    "Angular",
+    "React"
+}
+
+
+# ==========================================
 # REQUEST MODELS
 # ==========================================
 
-# Request structure for code conversion
 class CodeRequest(BaseModel):
     code: str
     input_language: str
     output_language: str
 
 
-# Request structure for code explanation
 class ExplainRequest(BaseModel):
     code: str
     input_language: str
 
 
-# Request structure for AI code generation
 class GenerateRequest(BaseModel):
     prompt: str
     language: str
@@ -74,7 +90,8 @@ async def optimize_code(request: CodeRequest):
         }
 
     prompt = f"""
-Convert the following {request.input_language} code into {request.output_language} and optimize it.
+Convert the following {request.input_language} code into
+{request.output_language} and optimize it.
 
 IMPORTANT:
 Return ONLY the final code.
@@ -125,6 +142,7 @@ Code:
         }
 
     except Exception as e:
+
         return {
             "optimized_code": f"Server Error: {str(e)}"
         }
@@ -150,8 +168,8 @@ async def explain_code(request: ExplainRequest):
     prompt = f"""
 You are an experienced software engineer and programming instructor.
 
-Analyze the following {request.input_language} code and provide a
-clear, technically accurate explanation.
+Analyze the following {request.input_language} code and provide
+a clear, technically accurate explanation.
 
 Structure your response using these sections:
 
@@ -225,6 +243,7 @@ CODE:
         }
 
     except Exception as e:
+
         return {
             "explanation": f"Server Error: {str(e)}"
         }
@@ -237,53 +256,172 @@ CODE:
 @app.post("/generate")
 async def generate_code(request: GenerateRequest):
 
-    # Check API key configuration
+    # Check API key
+
     if not API_KEY:
         return {
             "generated_code": "Server Error: OpenRouter API key is not configured."
         }
 
-    # Validate user prompt
+    # Validate prompt
+
     if not request.prompt.strip():
         return {
             "generated_code": "Please describe the program you want to generate."
         }
 
-    # Validate programming language
-    if not request.language.strip():
+    # Validate language
+
+    language = request.language.strip()
+
+    if language not in SUPPORTED_LANGUAGES:
         return {
-            "generated_code": "Please select a programming language."
+            "generated_code": (
+                f"Unsupported language: {language}. "
+                "Please select a supported language."
+            )
         }
 
+    # ======================================
+    # LANGUAGE-SPECIFIC INSTRUCTIONS
+    # ======================================
+
+    language_instructions = {
+
+        "Python": """
+Generate clean and executable Python code.
+Use appropriate Python conventions and standard libraries.
+""",
+
+        "Java": """
+Generate complete Java code.
+Use appropriate classes, methods and object-oriented principles.
+Include a main method when required.
+""",
+
+        "C": """
+Generate standard C code.
+Use appropriate headers, functions and memory handling.
+Include a main function when required.
+""",
+
+        "C++": """
+Generate modern C++ code.
+Use appropriate standard library features and best practices.
+""",
+
+        "JavaScript": """
+Generate JavaScript code.
+Use modern ES6+ syntax where appropriate.
+""",
+
+        "C#": """
+Generate C# code using appropriate .NET conventions.
+""",
+
+        "PHP": """
+Generate PHP code using modern PHP syntax and best practices.
+""",
+
+        "Go": """
+Generate clean and idiomatic Go code.
+Include package and imports where required.
+""",
+
+        "Ruby": """
+Generate clean Ruby code using appropriate Ruby conventions.
+""",
+
+        "TypeScript": """
+Generate TypeScript code with appropriate types and interfaces.
+""",
+
+        "SQL": """
+Generate valid SQL queries.
+
+Use standard SQL syntax unless the user specifies a database
+such as MySQL, PostgreSQL, SQLite or SQL Server.
+
+Use appropriate CREATE, INSERT, SELECT, UPDATE, DELETE,
+JOIN, GROUP BY and other SQL operations when required.
+
+Do not invent table names or columns beyond the requirements.
+If a schema is missing, define a reasonable example schema
+when necessary and make it clear in SQL comments.
+""",
+
+        "Angular": """
+Generate Angular application code using TypeScript.
+
+Use Angular components, services, templates and dependency
+injection where appropriate.
+
+Follow modern Angular conventions.
+Use standalone components by default unless the user requests
+a different project structure.
+
+When multiple files are necessary, separate them using clear
+file-name comments inside the generated output.
+""",
+
+        "React": """
+Generate React application code.
+
+Use JavaScript JSX by default unless the user requests TypeScript.
+
+Use functional components and React Hooks where appropriate.
+
+Follow modern React conventions.
+When multiple files are necessary, separate them using clear
+file-name comments inside the generated output.
+"""
+    }
+
+    specific_instruction = language_instructions[language]
+
+    # ======================================
+    # AI GENERATION PROMPT
+    # ======================================
+
     prompt = f"""
-You are an expert software developer with strong knowledge
-of programming languages, algorithms and software development.
+You are an expert software developer and software architect.
 
-Your task is to generate a complete, correct and efficient
-program based on the user's requirements.
+Your task is to generate complete, correct and useful code
+based on the user's requirements.
 
-TARGET PROGRAMMING LANGUAGE:
-{request.language}
+SELECTED TECHNOLOGY:
+{language}
+
+LANGUAGE-SPECIFIC INSTRUCTIONS:
+{specific_instruction}
 
 USER REQUIREMENTS:
 {request.prompt}
 
 IMPORTANT INSTRUCTIONS:
 
-1. Generate the solution using only the selected programming language.
-2. Write complete and executable code whenever the requirements allow it.
-3. Use correct syntax and appropriate programming conventions.
-4. Include meaningful variable and function names.
-5. Handle common edge cases where relevant.
+1. Follow the selected technology strictly.
+2. Generate complete code whenever the requirements allow it.
+3. Use correct syntax and appropriate conventions.
+4. Use meaningful variable, function and component names.
+5. Handle common errors and edge cases.
 6. Avoid unnecessary complexity.
 7. Add useful comments where they improve understanding.
 8. Do not invent requirements that the user has not requested.
-9. Do not include explanations outside the code.
-10. Do not include Markdown code fences.
-11. Do not include headings or introductory text.
+9. For frameworks, generate appropriate framework-specific code.
+10. For SQL, generate valid database queries.
+11. If multiple files are needed, clearly identify file names
+    using comments inside the output.
+12. Do not include explanations outside the generated code.
+13. Do not include Markdown code fences.
+14. Do not include introductory headings.
 
 Return ONLY the generated source code.
 """
+
+    # ======================================
+    # SEND REQUEST TO OPENROUTER
+    # ======================================
 
     try:
 
@@ -307,15 +445,18 @@ Return ONLY the generated source code.
 
         data = response.json()
 
-        # Handle OpenRouter API errors
+        # Handle API errors
+
         if "error" in data:
             return {
                 "generated_code": (
-                    f"API Error: {data['error'].get('message', 'Unknown API error')}"
+                    f"API Error: "
+                    f"{data['error'].get('message', 'Unknown API error')}"
                 )
             }
 
-        # Validate API response
+        # Validate response
+
         if "choices" not in data or not data["choices"]:
             return {
                 "generated_code": "Unexpected API response from OpenRouter."
@@ -325,7 +466,9 @@ Return ONLY the generated source code.
 
         if not generated_code:
             return {
-                "generated_code": "The AI did not generate any code. Please try again."
+                "generated_code": (
+                    "The AI did not generate any code. Please try again."
+                )
             }
 
         return {
@@ -337,3 +480,22 @@ Return ONLY the generated source code.
         return {
             "generated_code": f"Server Error: {str(e)}"
         }
+
+
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
+@app.get("/")
+async def home():
+
+    return {
+        "message": "Welcome to Algomancer AI API!",
+        "status": "running",
+        "features": [
+            "Code Conversion",
+            "AI Code Explanation",
+            "AI Code Generation"
+        ],
+        "supported_generation_languages": list(SUPPORTED_LANGUAGES)
+    }
