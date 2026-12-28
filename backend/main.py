@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
-from openai import OpenAI
 
 
 # ==========================================
@@ -15,7 +14,6 @@ from openai import OpenAI
 
 load_dotenv()
 
-# OpenRouter configuration
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -23,14 +21,6 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 AI_MODEL = "openrouter/auto"
 
 DEFAULT_TIMEOUT = 90
-
-# OpenAI configuration - Chatbot only
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-
-OPENAI_MODEL = os.getenv(
-    "OPENAI_MODEL",
-    "gpt-4.1-mini"
-)
 
 
 # ==========================================
@@ -157,11 +147,13 @@ def call_openrouter(
 
             error_data = data.get("error", {})
 
-            error_message = (
-                error_data.get("message", "Unknown API error")
-                if isinstance(error_data, dict)
-                else str(error_data)
-            )
+            if isinstance(error_data, dict):
+                error_message = error_data.get(
+                    "message",
+                    "Unknown API error"
+                )
+            else:
+                error_message = str(error_data)
 
             return None, f"OpenRouter API Error: {error_message}"
 
@@ -185,7 +177,6 @@ def call_openrouter(
             return None, "OpenRouter returned no response choices."
 
         message = choices[0].get("message", {})
-
         content = message.get("content")
 
         if isinstance(content, list):
@@ -213,44 +204,6 @@ def call_openrouter(
         print("OpenRouter Error:", str(error))
 
         return None, "An unexpected OpenRouter error occurred."
-
-
-# ==========================================
-# OPENAI API FUNCTION - CHATBOT ONLY
-# ==========================================
-
-def call_openai(messages, max_tokens=1500):
-
-    if not OPENAI_API_KEY:
-        return None, "OpenAI API key is not configured."
-
-    try:
-
-        client = OpenAI(
-            api_key=OPENAI_API_KEY,
-            timeout=DEFAULT_TIMEOUT,
-            max_retries=1
-        )
-
-        response = client.responses.create(
-            model=OPENAI_MODEL,
-            input=messages,
-            max_output_tokens=max_tokens,
-            store=False
-        )
-
-        answer = response.output_text
-
-        if not answer or not answer.strip():
-            return None, "OpenAI returned an empty response."
-
-        return answer.strip(), None
-
-    except Exception as error:
-
-        print("OpenAI API Error:", str(error))
-
-        return None, f"OpenAI API Error: {str(error)}"
 
 
 # ==========================================
@@ -548,7 +501,7 @@ Return ONLY the generated source code.
 
 
 # ==========================================
-# GENERAL AI CHATBOT - OPENAI
+# GENERAL AI CHATBOT - OPENROUTER
 # ==========================================
 
 SYSTEM_PROMPT = """
@@ -763,11 +716,12 @@ async def chat(request: ChatRequest):
             "reply": "Please enter a message."
         }
 
-    # OpenAI is used ONLY for the general chatbot.
+    # General chatbot also uses OpenRouter.
 
-    result, error = call_openai(
+    result, error = call_openrouter(
         messages=messages,
-        max_tokens=1500
+        max_tokens=2000,
+        timeout=DEFAULT_TIMEOUT
     )
 
     if error:
@@ -795,13 +749,12 @@ async def home():
             "Code Conversion - OpenRouter",
             "AI Code Explanation - OpenRouter",
             "AI Code Generation - OpenRouter",
-            "General AI Chatbot - OpenAI"
+            "General AI Chatbot - OpenRouter"
         ],
 
         "supported_generation_languages": sorted(
             SUPPORTED_LANGUAGES
         ),
 
-        "code_model": AI_MODEL,
-        "chat_model": OPENAI_MODEL
+        "model": AI_MODEL
     }
