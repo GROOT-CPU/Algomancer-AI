@@ -1,50 +1,42 @@
 
-/* =====================================================
-   24. GENERAL AI CHATBOT
-   Algomancer AI - General Purpose Assistant
-===================================================== */
+// ==========================================
+// API CONFIGURATION
+// ==========================================
+
+window.API_URL = ["localhost", "127.0.0.1"].includes(
+    window.location.hostname
+)
+    ? "http://127.0.0.1:8000"
+    : "https://algomancer-backend.onrender.com";
+
+const API_URL = window.API_URL;
 
 
-/* =========================================
-   GET CHATBOT HTML ELEMENTS
-========================================= */
+// ==========================================
+// 24. GENERAL AI CHATBOT
+// ==========================================
 
 const chatMessages = document.getElementById("chatMessages");
-
 const chatInput = document.getElementById("chatInput");
-
 const sendChatButton = document.getElementById("sendChatButton");
-
 const newChatButton = document.getElementById("newChatButton");
-
 const clearChatButton = document.getElementById("clearChatButton");
-
-const chatTypingIndicator = document.getElementById(
-    "chatTypingIndicator"
-);
-
-const chatCharacterCount = document.getElementById(
-    "chatCharacterCount"
-);
-
+const chatTypingIndicator = document.getElementById("chatTypingIndicator");
+const chatCharacterCount = document.getElementById("chatCharacterCount");
 const chatStatus = document.getElementById("chatStatus");
 
 
-/* =========================================
-   CHATBOT INITIAL STATE
-========================================= */
-
-// Stores the conversation history.
-// This is sent to the backend to maintain context.
+// ==========================================
+// CHATBOT INITIAL STATE
+// ==========================================
 
 let chatHistory = [];
-
 let isChatLoading = false;
 
 
-/* =========================================
-   CHECK CHATBOT ELEMENTS
-========================================= */
+// ==========================================
+// CHECK HTML ELEMENTS
+// ==========================================
 
 const chatbotElementsAvailable = [
     chatMessages,
@@ -60,15 +52,15 @@ const chatbotElementsAvailable = [
 if (!chatbotElementsAvailable) {
 
     console.warn(
-        "Chatbot HTML elements are missing. Check the chatbot section IDs in index.html."
+        "Chatbot HTML elements are missing. Check index.html IDs."
     );
 
 } else {
 
 
-    /* =========================================
-       CHATBOT STATUS MESSAGE
-    ========================================= */
+    // ==========================================
+    // STATUS MESSAGE
+    // ==========================================
 
     function showChatStatus(message, type = "") {
 
@@ -83,30 +75,25 @@ if (!chatbotElementsAvailable) {
     function clearChatStatus() {
 
         chatStatus.textContent = "";
-
         chatStatus.className = "chat-status";
     }
 
 
-    /* =========================================
-       CHATBOT SCROLL
-    ========================================= */
+    // ==========================================
+    // SCROLL CHAT
+    // ==========================================
 
     function scrollChatToBottom() {
 
-        chatMessages.scrollTop =
-            chatMessages.scrollHeight;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
 
-    /* =========================================
-       CHATBOT MARKDOWN RENDERING
-    ========================================= */
+    // ==========================================
+    // MARKDOWN RENDERING
+    // ==========================================
 
     function renderChatMarkdown(content) {
-
-        // Use Markdown rendering when the libraries
-        // are available in index.html.
 
         if (
             typeof marked !== "undefined" &&
@@ -118,8 +105,6 @@ if (!chatbotElementsAvailable) {
             return DOMPurify.sanitize(html);
         }
 
-        // Safe fallback if Markdown libraries are unavailable.
-
         const safeText = document.createElement("div");
 
         safeText.textContent = content;
@@ -128,33 +113,29 @@ if (!chatbotElementsAvailable) {
     }
 
 
-    /* =========================================
-       CREATE CHAT MESSAGE
-    ========================================= */
+    // ==========================================
+    // CREATE CHAT MESSAGE
+    // ==========================================
 
     function createChatMessage(role, content) {
 
-        const messageWrapper =
-            document.createElement("div");
+        const messageWrapper = document.createElement("div");
 
         messageWrapper.className =
             `chat-message ${role}-message`;
 
-        const messageAvatar =
-            document.createElement("div");
+        const messageAvatar = document.createElement("div");
 
         messageAvatar.className = "chat-message-avatar";
 
         messageAvatar.textContent =
             role === "user" ? "You" : "✦";
 
-        const messageContent =
-            document.createElement("div");
+        const messageContent = document.createElement("div");
 
         messageContent.className = "chat-message-content";
 
-        const messageBody =
-            document.createElement("div");
+        const messageBody = document.createElement("div");
 
         messageBody.className = "chat-message-body";
 
@@ -165,29 +146,24 @@ if (!chatbotElementsAvailable) {
 
         } else {
 
-            // User messages are displayed as plain text.
-
             messageBody.textContent = content;
         }
 
         messageContent.appendChild(messageBody);
-
-        // Add copy button only to AI responses.
 
         if (role === "assistant") {
 
             const messageActions =
                 document.createElement("div");
 
-            messageActions.className = "chat-message-actions";
+            messageActions.className =
+                "chat-message-actions";
 
             const copyButton =
                 document.createElement("button");
 
             copyButton.type = "button";
-
             copyButton.className = "chat-copy-button";
-
             copyButton.textContent = "Copy";
 
             copyButton.addEventListener("click", async () => {
@@ -199,21 +175,15 @@ if (!chatbotElementsAvailable) {
                     copyButton.textContent = "Copied!";
 
                     setTimeout(() => {
-
                         copyButton.textContent = "Copy";
-
                     }, 1500);
 
                 } catch (error) {
 
-                    console.error(
-                        "Chat copy error:",
-                        error
-                    );
+                    console.error("Copy error:", error);
 
                     copyButton.textContent = "Failed";
                 }
-
             });
 
             messageActions.appendChild(copyButton);
@@ -222,7 +192,6 @@ if (!chatbotElementsAvailable) {
         }
 
         messageWrapper.appendChild(messageAvatar);
-
         messageWrapper.appendChild(messageContent);
 
         chatMessages.appendChild(messageWrapper);
@@ -231,60 +200,50 @@ if (!chatbotElementsAvailable) {
     }
 
 
-    /* =========================================
-       SHOW CHAT TYPING INDICATOR
-    ========================================= */
+    // ==========================================
+    // TYPING INDICATOR
+    // ==========================================
 
     function showChatTyping(isTyping) {
 
         chatTypingIndicator.hidden = !isTyping;
 
         if (isTyping) {
-
             scrollChatToBottom();
         }
     }
 
 
-    /* =========================================
-       CHAT INPUT CHARACTER COUNT
-    ========================================= */
+    // ==========================================
+    // CHARACTER COUNT
+    // ==========================================
 
     function updateChatCharacterCount() {
 
-        const count = chatInput.value.length;
-
         chatCharacterCount.textContent =
-            `${count} / 12000`;
+            `${chatInput.value.length} / 12000`;
     }
 
 
-    /* =========================================
-       CHAT LOADING STATE
-    ========================================= */
+    // ==========================================
+    // LOADING STATE
+    // ==========================================
 
     function setChatLoading(isLoading) {
 
         isChatLoading = isLoading;
 
         sendChatButton.disabled = isLoading;
-
         chatInput.disabled = isLoading;
 
-        if (isLoading) {
-
-            sendChatButton.textContent = "Sending...";
-
-        } else {
-
-            sendChatButton.textContent = "Send";
-        }
+        sendChatButton.textContent =
+            isLoading ? "Sending..." : "Send";
     }
 
 
-    /* =========================================
-       REMOVE CHAT WELCOME MESSAGE
-    ========================================= */
+    // ==========================================
+    // REMOVE WELCOME MESSAGE
+    // ==========================================
 
     function removeChatWelcome() {
 
@@ -292,27 +251,23 @@ if (!chatbotElementsAvailable) {
             document.getElementById("chatWelcome");
 
         if (welcomeMessage) {
-
             welcomeMessage.remove();
         }
     }
 
 
-    /* =========================================
-       SEND MESSAGE TO AI CHATBOT
-    ========================================= */
+    // ==========================================
+    // SEND CHAT MESSAGE
+    // ==========================================
 
     async function sendChatMessage(message = null) {
 
         if (isChatLoading) {
-
             return;
         }
 
         const userMessage = (
-            message !== null
-                ? message
-                : chatInput.value
+            message !== null ? message : chatInput.value
         ).trim();
 
         if (!userMessage) {
@@ -330,7 +285,19 @@ if (!chatbotElementsAvailable) {
         if (userMessage.length > 12000) {
 
             showChatStatus(
-                "Your message is too long. Please keep it under 12000 characters.",
+                "Your message is too long. Maximum 12000 characters.",
+                "error"
+            );
+
+            return;
+        }
+
+        const chatbotAPI = window.API_URL;
+
+        if (!chatbotAPI) {
+
+            showChatStatus(
+                "Chatbot API URL is not configured.",
                 "error"
             );
 
@@ -341,25 +308,16 @@ if (!chatbotElementsAvailable) {
 
         removeChatWelcome();
 
-        // Display the user's message.
-
         createChatMessage("user", userMessage);
-
-        // Clear the input field.
 
         chatInput.value = "";
 
         updateChatCharacterCount();
 
-        // Add user message to conversation history.
-
         chatHistory.push({
             role: "user",
             content: userMessage
         });
-
-        // Keep the latest 20 messages, matching
-        // the backend's conversation-history limit.
 
         chatHistory = chatHistory.slice(-20);
 
@@ -371,11 +329,11 @@ if (!chatbotElementsAvailable) {
 
             console.log(
                 "Chatbot API URL:",
-                `${API_URL}/chat`
+                `${chatbotAPI}/chat`
             );
 
             const response = await fetch(
-                `${API_URL}/chat`,
+                `${chatbotAPI}/chat`,
                 {
                     method: "POST",
 
@@ -441,8 +399,6 @@ if (!chatbotElementsAvailable) {
                 throw new Error(aiReply);
             }
 
-            // Save the AI response to conversation history.
-
             chatHistory.push({
                 role: "assistant",
                 content: aiReply
@@ -450,12 +406,7 @@ if (!chatbotElementsAvailable) {
 
             chatHistory = chatHistory.slice(-20);
 
-            // Display AI response.
-
-            createChatMessage(
-                "assistant",
-                aiReply
-            );
+            createChatMessage("assistant", aiReply);
 
             showChatStatus(
                 "Response generated successfully.",
@@ -473,9 +424,6 @@ if (!chatbotElementsAvailable) {
                 error
             );
 
-            // Remove the failed user message from
-            // history so the user can retry safely.
-
             if (
                 chatHistory.length > 0 &&
                 chatHistory[chatHistory.length - 1].role === "user"
@@ -484,12 +432,12 @@ if (!chatbotElementsAvailable) {
                 chatHistory.pop();
             }
 
-            showChatStatus(
-                error.message.includes("Failed to fetch")
-                    ? "Unable to connect to the chatbot backend. Please check the server and try again."
-                    : `Chat failed: ${error.message}`,
-                "error"
-            );
+            const errorMessage =
+                error.message === "Failed to fetch"
+                    ? "Unable to connect to the chatbot backend. Check the server and try again."
+                    : `Chat failed: ${error.message}`;
+
+            showChatStatus(errorMessage, "error");
 
         } finally {
 
@@ -502,14 +450,13 @@ if (!chatbotElementsAvailable) {
     }
 
 
-    /* =========================================
-       NEW CHAT
-    ========================================= */
+    // ==========================================
+    // NEW CHAT
+    // ==========================================
 
     function startNewChat() {
 
         if (isChatLoading) {
-
             return;
         }
 
@@ -517,6 +464,7 @@ if (!chatbotElementsAvailable) {
 
         chatMessages.innerHTML = `
             <div class="chat-welcome" id="chatWelcome">
+
                 <div class="chat-welcome-icon">✦</div>
 
                 <h3>How can I help you today?</h3>
@@ -528,6 +476,7 @@ if (!chatbotElementsAvailable) {
                 </p>
 
                 <div class="chat-suggestions">
+
                     <button
                         type="button"
                         class="chat-suggestion"
@@ -559,6 +508,7 @@ if (!chatbotElementsAvailable) {
                     >
                         How does the internet work?
                     </button>
+
                 </div>
             </div>
         `;
@@ -577,9 +527,9 @@ if (!chatbotElementsAvailable) {
     }
 
 
-    /* =========================================
-       CLEAR CURRENT CHAT
-    ========================================= */
+    // ==========================================
+    // CLEAR CHAT
+    // ==========================================
 
     function clearCurrentChat() {
 
@@ -592,9 +542,9 @@ if (!chatbotElementsAvailable) {
     }
 
 
-    /* =========================================
-       SUGGESTED PROMPT BUTTONS
-    ========================================= */
+    // ==========================================
+    // SUGGESTED PROMPTS
+    // ==========================================
 
     chatMessages.addEventListener("click", event => {
 
@@ -602,14 +552,12 @@ if (!chatbotElementsAvailable) {
             event.target.closest(".chat-suggestion");
 
         if (!suggestion) {
-
             return;
         }
 
         const prompt = suggestion.dataset.prompt;
 
         if (!prompt) {
-
             return;
         }
 
@@ -621,9 +569,9 @@ if (!chatbotElementsAvailable) {
     });
 
 
-    /* =========================================
-       CHAT SEND BUTTON
-    ========================================= */
+    // ==========================================
+    // SEND BUTTON
+    // ==========================================
 
     sendChatButton.addEventListener("click", () => {
 
@@ -631,14 +579,11 @@ if (!chatbotElementsAvailable) {
     });
 
 
-    /* =========================================
-       CHAT INPUT KEYBOARD SUPPORT
-    ========================================= */
+    // ==========================================
+    // KEYBOARD SUPPORT
+    // ==========================================
 
     chatInput.addEventListener("keydown", event => {
-
-        // Enter sends the message.
-        // Shift + Enter creates a new line.
 
         if (
             event.key === "Enter" &&
@@ -653,9 +598,9 @@ if (!chatbotElementsAvailable) {
     });
 
 
-    /* =========================================
-       CHAT INPUT CHARACTER COUNTER
-    ========================================= */
+    // ==========================================
+    // INPUT EVENTS
+    // ==========================================
 
     chatInput.addEventListener("input", () => {
 
@@ -665,9 +610,9 @@ if (!chatbotElementsAvailable) {
     });
 
 
-    /* =========================================
-       NEW CHAT BUTTON
-    ========================================= */
+    // ==========================================
+    // NEW CHAT BUTTON
+    // ==========================================
 
     newChatButton.addEventListener(
         "click",
@@ -675,9 +620,9 @@ if (!chatbotElementsAvailable) {
     );
 
 
-    /* =========================================
-       CLEAR CHAT BUTTON
-    ========================================= */
+    // ==========================================
+    // CLEAR CHAT BUTTON
+    // ==========================================
 
     clearChatButton.addEventListener(
         "click",
@@ -685,9 +630,9 @@ if (!chatbotElementsAvailable) {
     );
 
 
-    /* =========================================
-       INITIALIZE CHATBOT
-    ========================================= */
+    // ==========================================
+    // INITIALIZE CHATBOT
+    // ==========================================
 
     updateChatCharacterCount();
 
@@ -696,10 +641,9 @@ if (!chatbotElementsAvailable) {
     console.log(
         "Algomancer AI chatbot initialized successfully."
     );
-
 }
 
 
-/* =====================================================
-   END OF ALGOMANCER AI CHATBOT
-===================================================== */
+// ==========================================
+// END OF GENERAL AI CHATBOT
+// ==========================================
