@@ -591,6 +591,11 @@ async function explainCode() {
 
     try {
 
+        console.log(
+            "Explanation API URL:",
+            `${API_URL}/explain`
+        );
+
         const response = await fetch(`${API_URL}/explain`, {
 
             method: "POST",
@@ -609,14 +614,39 @@ async function explainCode() {
 
         });
 
-        if (!response.ok) {
+        console.log(
+            "Backend HTTP Status:",
+            response.status
+        );
+
+        const responseText = await response.text();
+
+        console.log(
+            "Backend Raw Response:",
+            responseText
+        );
+
+        let data;
+
+        try {
+
+            data = JSON.parse(responseText);
+
+        } catch {
 
             throw new Error(
-                `Backend returned HTTP ${response.status}`
+                `Backend returned an invalid JSON response: ${responseText}`
             );
         }
 
-        const data = await response.json();
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.explanation ||
+                `Backend returned HTTP ${response.status}`
+            );
+        }
 
         if (!data.explanation) {
 

@@ -13,6 +13,10 @@
         content="Convert, optimize and understand code across multiple programming languages with Algomancer AI."
     >
 
+    <meta name="theme-color" content="#ffffff">
+
+    <!-- GOOGLE FONTS -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -21,7 +25,10 @@
         rel="stylesheet"
     >
 
+    <!-- MAIN CSS -->
+
     <link rel="stylesheet" href="style.css">
+
 </head>
 
 <body>
@@ -32,7 +39,9 @@
     <div class="background-glow glow-two"></div>
 
 
-    <!-- NAVIGATION -->
+    <!-- =====================================
+         NAVIGATION
+    ====================================== -->
 
     <header class="navbar">
 
@@ -79,7 +88,9 @@
     <main>
 
 
-        <!-- HERO SECTION -->
+        <!-- =====================================
+             HERO SECTION
+        ====================================== -->
 
         <section class="hero">
 
@@ -163,7 +174,6 @@
 
             <div class="language-toolbar">
 
-
                 <div class="language-field">
 
                     <label for="inputLanguage">
@@ -215,7 +225,6 @@
 
                 </div>
 
-
             </div>
 
 
@@ -228,7 +237,6 @@
                 <!-- SOURCE CODE EDITOR -->
 
                 <div class="editor-panel">
-
 
                     <div class="editor-header">
 
@@ -251,7 +259,6 @@
                     </div>
 
 
-
                     <textarea
                         id="codeInput"
                         spellcheck="false"
@@ -261,7 +268,6 @@
 
 Start writing or paste your code to begin."
                     ></textarea>
-
 
 
                     <div class="editor-footer">
@@ -281,7 +287,6 @@ Start writing or paste your code to begin."
 
                     </div>
 
-
                 </div>
 
 
@@ -289,7 +294,6 @@ Start writing or paste your code to begin."
                 <!-- CONVERTED CODE OUTPUT -->
 
                 <div class="editor-panel output-panel">
-
 
                     <div class="editor-header">
 
@@ -312,12 +316,10 @@ Start writing or paste your code to begin."
                     </div>
 
 
-
                     <pre
                         id="outputCode"
                         aria-live="polite"
                     >Your converted code will appear here...</pre>
-
 
 
                     <div class="editor-footer">
@@ -328,7 +330,6 @@ Start writing or paste your code to begin."
 
 
                         <div class="output-actions">
-
 
                             <button
                                 type="button"
@@ -347,11 +348,9 @@ Start writing or paste your code to begin."
                                 Download
                             </button>
 
-
                         </div>
 
                     </div>
-
 
                 </div>
 
@@ -364,7 +363,6 @@ Start writing or paste your code to begin."
 
             <div class="conversion-actions">
 
-
                 <div class="conversion-info">
 
                     <span class="sparkle">✦</span>
@@ -372,7 +370,6 @@ Start writing or paste your code to begin."
                     AI-powered code transformation
 
                 </div>
-
 
 
                 <button
@@ -390,7 +387,6 @@ Start writing or paste your code to begin."
                     <span class="button-arrow">→</span>
 
                 </button>
-
 
             </div>
 
@@ -424,7 +420,6 @@ Start writing or paste your code to begin."
 
             <div class="section-heading">
 
-
                 <div>
 
                     <span class="section-label">
@@ -441,7 +436,6 @@ Start writing or paste your code to begin."
                 </div>
 
 
-
                 <div class="workspace-badge">
 
                     <span class="status-dot"></span>
@@ -450,7 +444,6 @@ Start writing or paste your code to begin."
 
                 </div>
 
-
             </div>
 
 
@@ -458,7 +451,6 @@ Start writing or paste your code to begin."
             <!-- EXPLANATION LANGUAGE -->
 
             <div class="language-toolbar">
-
 
                 <div class="language-field">
 
@@ -479,23 +471,25 @@ Start writing or paste your code to begin."
 
                 </div>
 
-
             </div>
 
 
 
-            <!-- EXPLANATION EDITORS -->
+            <!-- =====================================
+                 EXPLANATION WORKSPACE
+            ====================================== -->
 
-            <div class="editor-grid">
-
-
-                <!-- EXPLANATION SOURCE CODE -->
-
-                <div class="editor-panel">
+            <div class="editor-grid explanation-workspace">
 
 
-                    <div class="editor-header">
+                <!-- LEFT PANEL: CODE INPUT -->
 
+                <div class="editor-panel explanation-editor-panel">
+
+
+                    <!-- EDITOR HEADER -->
+
+                    <div class="editor-header editor-panel-header">
 
                         <div class="editor-title">
 
@@ -506,7 +500,6 @@ Start writing or paste your code to begin."
                         </div>
 
 
-
                         <span
                             class="editor-language"
                             id="explainLanguageLabel"
@@ -514,28 +507,36 @@ Start writing or paste your code to begin."
                             PYTHON
                         </span>
 
-
                     </div>
 
 
+
+                    <!-- CODE TEXTAREA -->
 
                     <textarea
                         id="explainCodeInput"
                         spellcheck="false"
                         autocapitalize="off"
                         autocomplete="off"
-                        placeholder="// Paste your code here to understand how it works..."
+                        placeholder="# Paste your Python code here...
+
+# Example:
+
+def calculate_bonus(salary):
+    return salary * 0.10
+
+print(calculate_bonus(50000))"
                     ></textarea>
 
 
 
-                    <div class="editor-footer">
+                    <!-- EDITOR FOOTER -->
 
+                    <div class="editor-footer editor-panel-footer">
 
                         <span id="explainInputLineCount">
                             0 lines
                         </span>
-
 
 
                         <button
@@ -546,7 +547,6 @@ Start writing or paste your code to begin."
                             Clear code
                         </button>
 
-
                     </div>
 
 
@@ -554,13 +554,14 @@ Start writing or paste your code to begin."
 
 
 
-                <!-- AI EXPLANATION OUTPUT -->
+                <!-- RIGHT PANEL: AI EXPLANATION -->
 
-                <div class="editor-panel output-panel">
+                <div class="editor-panel output-panel result-panel">
 
 
-                    <div class="editor-header">
+                    <!-- OUTPUT HEADER -->
 
+                    <div class="editor-header result-panel-header">
 
                         <div class="editor-title">
 
@@ -571,31 +572,32 @@ Start writing or paste your code to begin."
                         </div>
 
 
-
                         <span class="editor-language">
                             AI GENERATED
                         </span>
-
 
                     </div>
 
 
 
+                    <!-- MARKDOWN OUTPUT -->
+
                     <div
                         id="explanationOutput"
                         class="explanation-output"
                         aria-live="polite"
+                        aria-label="AI generated code explanation"
                     >Your code explanation will appear here...</div>
 
 
 
-                    <div class="editor-footer">
+                    <!-- OUTPUT FOOTER -->
 
+                    <div class="editor-footer result-panel-footer">
 
                         <span id="explanationStatus">
                             Waiting for code
                         </span>
-
 
 
                         <button
@@ -605,7 +607,6 @@ Start writing or paste your code to begin."
                         >
                             Copy Explanation
                         </button>
-
 
                     </div>
 
@@ -621,7 +622,6 @@ Start writing or paste your code to begin."
 
             <div class="conversion-actions">
 
-
                 <div class="conversion-info">
 
                     <span class="sparkle">✦</span>
@@ -629,7 +629,6 @@ Start writing or paste your code to begin."
                     Understand your code with AI
 
                 </div>
-
 
 
                 <button
@@ -647,7 +646,6 @@ Start writing or paste your code to begin."
                     <span class="button-arrow">→</span>
 
                 </button>
-
 
             </div>
 
@@ -679,7 +677,6 @@ Start writing or paste your code to begin."
 
             <div class="features-heading">
 
-
                 <span class="section-label">
                     WHY ALGOMANCER?
                 </span>
@@ -692,7 +689,6 @@ Start writing or paste your code to begin."
                     Everything you need for smarter code transformation
                     and understanding.
                 </p>
-
 
             </div>
 
@@ -773,7 +769,6 @@ Start writing or paste your code to begin."
 
     <footer>
 
-
         <div class="footer-brand">
             ⚡ Algomancer AI
         </div>
@@ -788,12 +783,21 @@ Start writing or paste your code to begin."
             © 2026 Algomancer AI
         </span>
 
-
     </footer>
 
 
 
-    <!-- JAVASCRIPT -->
+    <!-- =====================================
+         MARKDOWN RENDERING LIBRARIES
+    ====================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+
+
+    <!-- MAIN JAVASCRIPT -->
 
     <script src="script.js"></script>
 
