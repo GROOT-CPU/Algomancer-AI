@@ -14,7 +14,7 @@ def optimize_java(code):
     for line in lines:
         line = line.strip()
 
-        # Example optimization
+    
         if "System.out.print(" in line:
             line = line.replace("print(", "println(")
 
