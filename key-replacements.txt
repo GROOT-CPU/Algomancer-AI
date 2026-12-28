@@ -1,1 +1,0 @@
-regex:sk-or-v1-[A-Za-z0-9_-]{64}==>REVOKED_KEY
