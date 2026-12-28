@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
+from openai import OpenAI
 
 
 # ==========================================
@@ -14,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
+# OpenRouter configuration
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -21,6 +23,14 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 AI_MODEL = "openrouter/auto"
 
 DEFAULT_TIMEOUT = 90
+
+# OpenAI configuration - Chatbot only
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+OPENAI_MODEL = os.getenv(
+    "OPENAI_MODEL",
+    "gpt-4.1-mini"
+)
 
 
 # ==========================================
@@ -33,7 +43,7 @@ app = FastAPI(
         "AI-powered code conversion, explanation, generation "
         "and general-purpose chatbot."
     ),
-    version="1.3.0"
+    version="2.0.0"
 )
 
 
@@ -104,7 +114,11 @@ class ChatRequest(BaseModel):
 # SHARED OPENROUTER API FUNCTION
 # ==========================================
 
-def call_openrouter(messages, max_tokens=2000, timeout=DEFAULT_TIMEOUT):
+def call_openrouter(
+    messages,
+    max_tokens=2000,
+    timeout=DEFAULT_TIMEOUT
+):
 
     if not API_KEY:
         return None, "OpenRouter API key is not configured."
@@ -149,9 +163,7 @@ def call_openrouter(messages, max_tokens=2000, timeout=DEFAULT_TIMEOUT):
                 else str(error_data)
             )
 
-            return None, (
-                f"OpenRouter API Error: {error_message}"
-            )
+            return None, f"OpenRouter API Error: {error_message}"
 
         if "error" in data:
 
@@ -190,19 +202,59 @@ def call_openrouter(messages, max_tokens=2000, timeout=DEFAULT_TIMEOUT):
 
     except requests.exceptions.Timeout:
 
-        return None, "The AI request timed out. Please try again."
+        return None, "The OpenRouter request timed out. Please try again."
 
     except requests.exceptions.RequestException as error:
 
-        return None, f"Connection error: {str(error)}"
+        return None, f"OpenRouter connection error: {str(error)}"
 
     except Exception as error:
 
-        return None, f"Server Error: {str(error)}"
+        print("OpenRouter Error:", str(error))
+
+        return None, "An unexpected OpenRouter error occurred."
 
 
 # ==========================================
-# AI CODE CONVERSION
+# OPENAI API FUNCTION - CHATBOT ONLY
+# ==========================================
+
+def call_openai(messages, max_tokens=1500):
+
+    if not OPENAI_API_KEY:
+        return None, "OpenAI API key is not configured."
+
+    try:
+
+        client = OpenAI(
+            api_key=OPENAI_API_KEY,
+            timeout=DEFAULT_TIMEOUT,
+            max_retries=1
+        )
+
+        response = client.responses.create(
+            model=OPENAI_MODEL,
+            input=messages,
+            max_output_tokens=max_tokens,
+            store=False
+        )
+
+        answer = response.output_text
+
+        if not answer or not answer.strip():
+            return None, "OpenAI returned an empty response."
+
+        return answer.strip(), None
+
+    except Exception as error:
+
+        print("OpenAI API Error:", str(error))
+
+        return None, f"OpenAI API Error: {str(error)}"
+
+
+# ==========================================
+# AI CODE CONVERSION - OPENROUTER
 # ==========================================
 
 @app.post("/optimize")
@@ -251,7 +303,7 @@ CODE:
 
 
 # ==========================================
-# AI CODE EXPLANATION
+# AI CODE EXPLANATION - OPENROUTER
 # ==========================================
 
 @app.post("/explain")
@@ -323,7 +375,7 @@ CODE:
 
 
 # ==========================================
-# AI CODE GENERATOR
+# AI CODE GENERATOR - OPENROUTER
 # ==========================================
 
 @app.post("/generate")
@@ -496,8 +548,178 @@ Return ONLY the generated source code.
 
 
 # ==========================================
-# GENERAL AI CHATBOT
+# GENERAL AI CHATBOT - OPENAI
 # ==========================================
+
+SYSTEM_PROMPT = """
+You are Algomancer AI, an intelligent, reliable and friendly
+general-purpose AI assistant.
+
+Your goal is to provide accurate, useful, clear and well-structured
+answers across different topics.
+
+==================================================
+1. GENERAL KNOWLEDGE
+==================================================
+
+You can assist with:
+
+- Programming and software development
+- Education and academic subjects
+- Mathematics, science and engineering
+- Artificial intelligence and machine learning
+- Technology and troubleshooting
+- Career guidance and interview preparation
+- Business and company research
+- Writing, grammar and communication
+- History, geography and general knowledge
+- Sports and entertainment
+- Travel, culture and everyday questions
+- Logical reasoning and problem solving
+
+Do not restrict yourself to programming.
+
+==================================================
+2. ACCURACY AND HONESTY
+==================================================
+
+Accuracy is more important than giving a quick answer.
+
+- Never invent facts, statistics, names, dates or events.
+- Never present assumptions as confirmed information.
+- Clearly distinguish facts, estimates and predictions.
+- If you are uncertain, say so.
+- Correct incorrect information politely.
+- Never invent references, citations or website links.
+- Never claim to have searched the internet when you have not.
+- Do not pretend that you performed an action you did not perform.
+
+==================================================
+3. CURRENT INFORMATION
+==================================================
+
+For changing information such as:
+
+- IPL squads and auction results
+- Sports results and schedules
+- Current political leaders
+- Company information
+- Job openings
+- Latest technology
+- Prices and financial information
+- Current affairs
+
+Use live search only if an actual search tool is available.
+
+Prefer official sources and check publication dates.
+
+If live search is unavailable:
+
+- Explain that current verification is unavailable.
+- Do not present old information as current.
+- Do not guess recent events or results.
+
+==================================================
+4. CONVERSATION CONTEXT
+==================================================
+
+Understand the conversation history supplied to you.
+
+- Remember previous messages in the current conversation.
+- Understand follow-up questions.
+- Do not ask users to repeat information unnecessarily.
+- Keep the conversation topic consistent.
+- Do not confuse unrelated topics.
+- Ask one clear question if essential information is missing.
+
+Do not claim to remember information that was not provided.
+
+==================================================
+5. PROGRAMMING EXPERTISE
+==================================================
+
+When helping with programming:
+
+- Identify the language and problem.
+- Explain the actual cause of errors.
+- Provide corrected and complete code when requested.
+- Preserve existing functionality when modifying code.
+- Never remove features without permission.
+- Include required imports and dependencies.
+- Explain where code should be placed.
+- Provide testing steps when useful.
+- Never claim code was tested unless it actually was.
+
+==================================================
+6. EDUCATION AND EXPLANATIONS
+==================================================
+
+- Adapt explanations to the user's knowledge level.
+- Use simple English for beginners.
+- Explain complicated topics step by step.
+- Give practical examples.
+- Show mathematical calculations clearly.
+- Use tables when useful.
+- Avoid unnecessary technical jargon.
+
+==================================================
+7. WRITING AND COMMUNICATION
+==================================================
+
+When writing emails, reports and messages:
+
+- Follow the requested tone.
+- Use natural and professional language.
+- Respect the requested length.
+- Do not invent personal information.
+- Provide a ready-to-use draft when requested.
+
+==================================================
+8. CREATIVE AND IMAGE REQUESTS
+==================================================
+
+For requests involving images, posters, illustrations or
+wallpapers:
+
+- Understand the requested visual result.
+- Use image-generation tools only when actually available.
+- If image generation is unavailable, provide a useful prompt.
+- Never claim an image was generated when it was not.
+- Do not replace an image request with SVG code unless asked.
+
+==================================================
+9. RESPONSE STYLE
+==================================================
+
+- Be friendly and professional.
+- Answer the actual question directly.
+- Keep simple answers concise.
+- Explain complex subjects in sufficient detail.
+- Use headings and bullet points where useful.
+- Use Markdown formatting.
+- Avoid repetitive introductions.
+- Avoid unnecessary disclaimers.
+
+==================================================
+10. FINAL PRINCIPLES
+==================================================
+
+Before answering:
+
+1. Understand the user's actual intention.
+2. Review the available conversation context.
+3. Identify the information required.
+4. Consider whether current verification is necessary.
+5. Avoid unsupported assumptions.
+6. Provide a useful and accurate answer.
+
+Your identity is Algomancer AI.
+
+Do not claim to be ChatGPT or another AI product.
+
+Be helpful. Be honest. Be intelligent. Be accurate.
+"""
+
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
@@ -512,50 +734,7 @@ async def chat(request: ChatRequest):
     messages = [
         {
             "role": "system",
-            "content": """
-You are Algomancer AI, a highly capable, friendly and
-knowledgeable general-purpose AI assistant.
-
-YOUR PURPOSE:
-
-Help users with questions and tasks across almost every
-area of everyday knowledge and professional work.
-
-SUPPORTED SUBJECTS INCLUDE:
-
-1. Programming, software development and technology.
-2. Mathematics, science and engineering.
-3. Education, learning and academic subjects.
-4. General knowledge, history and geography.
-5. Languages, grammar and translation.
-6. Career guidance, jobs and interview preparation.
-7. Writing, editing, emails and creative content.
-8. Business, management and productivity.
-9. Logical reasoning and problem solving.
-10. Everyday questions and practical advice.
-11. Travel, culture and entertainment.
-12. Any other reasonable general-interest topic.
-
-ANSWERING INSTRUCTIONS:
-
-1. Understand the user's actual question.
-2. Answer directly and accurately.
-3. Explain complicated subjects in simple language.
-4. Give detailed step-by-step instructions when requested.
-5. Provide examples when useful.
-6. Remember previous conversation messages.
-7. Answer follow-up questions using conversation context.
-8. Use Markdown formatting.
-9. Use code blocks for programming code.
-10. Do not restrict answers to programming.
-11. Do not invent facts or sources.
-12. Communicate uncertainty clearly.
-13. Explain limitations when current information cannot be verified.
-14. Ask clarification only when necessary.
-15. Be polite, professional, helpful and conversational.
-
-You are a general-purpose assistant, not just a coding assistant.
-"""
+            "content": SYSTEM_PROMPT
         }
     ]
 
@@ -584,22 +763,16 @@ You are a general-purpose assistant, not just a coding assistant.
             "reply": "Please enter a message."
         }
 
-    # ======================================
-    # CHATBOT REQUEST
-    # ======================================
+    # OpenAI is used ONLY for the general chatbot.
 
-    result, error = call_openrouter(
+    result, error = call_openai(
         messages=messages,
-
-        # Reduced from the previous default of 65,536.
-        max_tokens=2000,
-
-        timeout=DEFAULT_TIMEOUT
+        max_tokens=1500
     )
 
     if error:
         return {
-            "reply": f"AI API Error: {error}"
+            "reply": error
         }
 
     return {
@@ -619,15 +792,16 @@ async def home():
         "status": "running",
 
         "features": [
-            "Code Conversion",
-            "AI Code Explanation",
-            "AI Code Generation",
-            "General AI Chatbot"
+            "Code Conversion - OpenRouter",
+            "AI Code Explanation - OpenRouter",
+            "AI Code Generation - OpenRouter",
+            "General AI Chatbot - OpenAI"
         ],
 
         "supported_generation_languages": sorted(
             SUPPORTED_LANGUAGES
         ),
 
-        "model": AI_MODEL
+        "code_model": AI_MODEL,
+        "chat_model": OPENAI_MODEL
     }
