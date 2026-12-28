@@ -6,11 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Algomancer AI | Intelligent Code Converter, Explainer & Generator</title>
+    <title>Algomancer AI | Intelligent Code Converter, Explainer, Generator & Chatbot</title>
 
     <meta
         name="description"
-        content="Convert, optimize, explain and generate code across multiple programming languages with Algomancer AI."
+        content="Convert, optimize, explain and generate code, or chat with Algomancer AI about almost anything."
     >
 
     <meta name="theme-color" content="#ffffff">
@@ -26,7 +26,8 @@
     >
 
     <!-- MAIN CSS -->
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 
 </head>
@@ -70,6 +71,10 @@
 
             <a href="#generator">
                 AI Code Generator
+            </a>
+
+            <a href="#chatbot">
+                AI Chatbot
             </a>
 
             <a href="#features">
@@ -659,8 +664,6 @@ print(calculate_bonus(50000))"
         >
 
 
-            <!-- GENERATOR HEADING -->
-
             <div class="section-heading">
 
                 <div>
@@ -690,8 +693,6 @@ print(calculate_bonus(50000))"
 
 
 
-            <!-- GENERATOR DESCRIPTION -->
-
             <p class="generator-description">
 
                 Describe your programming requirements in simple English.
@@ -701,8 +702,6 @@ print(calculate_bonus(50000))"
             </p>
 
 
-
-            <!-- PROGRAMMING LANGUAGE SELECTION -->
 
             <div class="generator-language-toolbar">
 
@@ -737,12 +736,8 @@ print(calculate_bonus(50000))"
 
 
 
-            <!-- GENERATOR INPUT PANEL -->
-
             <div class="generator-input-panel">
 
-
-                <!-- INPUT HEADER -->
 
                 <div class="generator-panel-header">
 
@@ -763,8 +758,6 @@ print(calculate_bonus(50000))"
 
 
 
-                <!-- REQUIREMENTS TEXTAREA -->
-
                 <textarea
                     id="generatorPrompt"
                     spellcheck="false"
@@ -774,8 +767,6 @@ print(calculate_bonus(50000))"
                 ></textarea>
 
 
-
-                <!-- INPUT FOOTER -->
 
                 <div class="generator-panel-footer">
 
@@ -798,8 +789,6 @@ print(calculate_bonus(50000))"
             </div>
 
 
-
-            <!-- GENERATE BUTTON -->
 
             <div class="generator-actions">
 
@@ -835,8 +824,6 @@ print(calculate_bonus(50000))"
 
 
 
-            <!-- GENERATOR STATUS -->
-
             <div
                 id="generatorStatus"
                 class="status-message"
@@ -846,12 +833,8 @@ print(calculate_bonus(50000))"
 
 
 
-            <!-- GENERATED CODE OUTPUT -->
-
             <div class="generator-output-panel">
 
-
-                <!-- OUTPUT HEADER -->
 
                 <div class="generator-panel-header">
 
@@ -888,16 +871,12 @@ print(calculate_bonus(50000))"
 
 
 
-                <!-- GENERATED CODE DISPLAY -->
-
                 <pre
                     id="generatedCode"
                     aria-live="polite"
                 ><code>Your generated code will appear here...</code></pre>
 
 
-
-                <!-- OUTPUT FOOTER -->
 
                 <div class="generator-panel-footer">
 
@@ -909,6 +888,347 @@ print(calculate_bonus(50000))"
 
 
             </div>
+
+
+        </section>
+
+
+
+        <!-- =====================================
+             GENERAL AI CHATBOT SECTION
+        ====================================== -->
+
+        <section
+            class="converter-section chatbot-section"
+            id="chatbot"
+        >
+
+
+            <!-- CHATBOT HEADING -->
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-label">
+                        YOUR AI ASSISTANT
+                    </span>
+
+                    <h2>General AI Chatbot</h2>
+
+                    <p>
+                        Ask anything. Learn anything. Explore everything.
+                    </p>
+
+                </div>
+
+
+                <div class="workspace-badge">
+
+                    <span class="status-dot"></span>
+
+                    AI Assistant Ready
+
+                </div>
+
+            </div>
+
+
+
+            <!-- CHATBOT DESCRIPTION -->
+
+            <p class="chatbot-description">
+
+                Your intelligent assistant for programming, education,
+                science, mathematics, career guidance, writing,
+                technology and everyday questions.
+
+            </p>
+
+
+
+            <!-- CHATBOT WORKSPACE -->
+
+            <div class="chatbot-workspace">
+
+
+                <!-- CHAT HEADER -->
+
+                <div class="chatbot-header">
+
+
+                    <div class="chatbot-identity">
+
+                        <div class="chatbot-avatar">
+                            ✦
+                        </div>
+
+
+                        <div class="chatbot-identity-text">
+
+                            <h3>Algomancer AI</h3>
+
+                            <span>
+                                <span class="status-dot"></span>
+                                General AI Assistant
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- CHAT ACTIONS -->
+
+                    <div class="chatbot-header-actions">
+
+                        <button
+                            type="button"
+                            id="newChatButton"
+                            class="chat-action-button"
+                            title="Start a new conversation"
+                        >
+                            <span>＋</span>
+                            New Chat
+                        </button>
+
+
+                        <button
+                            type="button"
+                            id="clearChatButton"
+                            class="chat-action-button danger-chat-button"
+                            title="Clear current conversation"
+                        >
+                            <span>⌫</span>
+                            Clear
+                        </button>
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- CHAT MESSAGES -->
+
+                <div
+                    id="chatMessages"
+                    class="chat-messages"
+                    aria-live="polite"
+                    aria-label="Chat conversation"
+                >
+
+
+                    <!-- WELCOME MESSAGE -->
+
+                    <div
+                        class="chat-welcome"
+                        id="chatWelcome"
+                    >
+
+                        <div class="chat-welcome-icon">
+                            ✦
+                        </div>
+
+
+                        <h3>
+                            Hello! How can I help you today?
+                        </h3>
+
+
+                        <p>
+
+                            I'm Algomancer AI, your general-purpose
+                            intelligent assistant.
+
+                            Ask me anything and let's explore it together.
+
+                        </p>
+
+
+
+                        <!-- SUGGESTED PROMPTS -->
+
+                        <div class="chat-suggestions">
+
+
+                            <button
+                                type="button"
+                                class="chat-suggestion"
+                                data-prompt="Explain artificial intelligence in simple English."
+                            >
+
+                                <span>✦</span>
+
+                                Explain artificial intelligence
+
+                            </button>
+
+
+
+                            <button
+                                type="button"
+                                class="chat-suggestion"
+                                data-prompt="Teach me Python programming from beginner level with examples."
+                            >
+
+                                <span>⌘</span>
+
+                                Learn programming
+
+                            </button>
+
+
+
+                            <button
+                                type="button"
+                                class="chat-suggestion"
+                                data-prompt="Give me a step-by-step study plan to improve my skills."
+                            >
+
+                                <span>◷</span>
+
+                                Create a study plan
+
+                            </button>
+
+
+
+                            <button
+                                type="button"
+                                class="chat-suggestion"
+                                data-prompt="Explain how the universe began."
+                            >
+
+                                <span>◎</span>
+
+                                Explore science
+
+                            </button>
+
+
+                        </div>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- TYPING INDICATOR -->
+
+                <div
+                    id="chatTypingIndicator"
+                    class="chat-typing-indicator"
+                    hidden
+                    aria-live="polite"
+                >
+
+                    <div class="chatbot-avatar small-avatar">
+                        ✦
+                    </div>
+
+
+                    <div class="typing-content">
+
+                        <span>Algomancer AI is thinking</span>
+
+                        <div class="typing-dots">
+
+                            <span></span>
+                            <span></span>
+                            <span></span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- CHAT INPUT AREA -->
+
+                <div class="chat-input-area">
+
+
+                    <div class="chat-input-wrapper">
+
+
+                        <textarea
+                            id="chatInput"
+                            rows="1"
+                            maxlength="12000"
+                            placeholder="Ask Algomancer AI anything..."
+                            aria-label="Enter your message"
+                        ></textarea>
+
+
+
+                        <button
+                            type="button"
+                            id="sendChatButton"
+                            class="chat-send-button"
+                            aria-label="Send message"
+                            title="Send message"
+                        >
+
+                            <span>➤</span>
+
+                        </button>
+
+
+                    </div>
+
+
+
+                    <div class="chat-input-footer">
+
+
+                        <span id="chatCharacterCount">
+                            0 / 12000
+                        </span>
+
+
+                        <span>
+                            Press Enter to send · Shift + Enter for a new line
+                        </span>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+            </div>
+
+
+
+            <!-- CHAT STATUS -->
+
+            <div
+                id="chatStatus"
+                class="status-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+
+
+            <!-- CHAT DISCLAIMER -->
+
+            <p class="chatbot-disclaimer">
+
+                Algomancer AI can make mistakes.
+                Verify important information before relying on it.
+
+            </p>
 
 
         </section>
@@ -932,12 +1252,12 @@ print(calculate_bonus(50000))"
                 </span>
 
 
-                <h2>Built for developers.</h2>
+                <h2>Built for developers and thinkers.</h2>
 
 
                 <p>
                     Everything you need for smarter code transformation,
-                    generation and understanding.
+                    generation, understanding and AI-powered assistance.
                 </p>
 
             </div>
@@ -1003,6 +1323,25 @@ print(calculate_bonus(50000))"
                 </article>
 
 
+
+                <!-- FEATURE 4 -->
+
+                <article class="feature-card">
+
+                    <div class="feature-icon purple-icon">
+                        ✧
+                    </div>
+
+                    <h3>General AI Assistant</h3>
+
+                    <p>
+                        Get help with learning, knowledge,
+                        problem-solving, writing and everyday questions.
+                    </p>
+
+                </article>
+
+
             </div>
 
 
@@ -1025,7 +1364,7 @@ print(calculate_bonus(50000))"
 
 
         <p>
-            Built for developers. Powered by AI.
+            Built for developers and thinkers. Powered by AI.
         </p>
 
 

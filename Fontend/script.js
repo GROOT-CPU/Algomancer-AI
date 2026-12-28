@@ -1,1229 +1,705 @@
 
-/* =========================================
-   ALGOMANCER AI - FRONTEND LOGIC
-========================================= */
+/* =====================================================
+   24. GENERAL AI CHATBOT
+   Algomancer AI - General Purpose Assistant
+===================================================== */
 
 
 /* =========================================
-   AUTO SWITCH LOCAL / DEPLOYED BACKEND
+   GET CHATBOT HTML ELEMENTS
 ========================================= */
 
-const isLocal = ["localhost", "127.0.0.1"].includes(
-    window.location.hostname
+const chatMessages = document.getElementById("chatMessages");
+
+const chatInput = document.getElementById("chatInput");
+
+const sendChatButton = document.getElementById("sendChatButton");
+
+const newChatButton = document.getElementById("newChatButton");
+
+const clearChatButton = document.getElementById("clearChatButton");
+
+const chatTypingIndicator = document.getElementById(
+    "chatTypingIndicator"
 );
 
-const API_URL = isLocal
-    ? "http://127.0.0.1:8000"
-    : "https://algomancer-backend.onrender.com";
+const chatCharacterCount = document.getElementById(
+    "chatCharacterCount"
+);
+
+const chatStatus = document.getElementById("chatStatus");
 
 
 /* =========================================
-   GET CONVERTER HTML ELEMENTS
+   CHATBOT INITIAL STATE
 ========================================= */
 
-const codeInput = document.getElementById("codeInput");
-const outputCode = document.getElementById("outputCode");
+// Stores the conversation history.
+// This is sent to the backend to maintain context.
 
-const inputLanguage = document.getElementById("inputLanguage");
-const outputLanguage = document.getElementById("outputLanguage");
+let chatHistory = [];
 
-const convertButton = document.getElementById("convertButton");
-const buttonText = document.getElementById("buttonText");
-const buttonIcon = document.getElementById("buttonIcon");
-
-const copyButton = document.getElementById("copyButton");
-const downloadButton = document.getElementById("downloadButton");
-const clearButton = document.getElementById("clearButton");
-const swapButton = document.getElementById("swapButton");
-
-const statusMessage = document.getElementById("statusMessage");
-
-const inputLineCount = document.getElementById("inputLineCount");
-const outputLineCount = document.getElementById("outputLineCount");
-
-const sourceLanguageLabel = document.getElementById("sourceLanguageLabel");
-const targetLanguageLabel = document.getElementById("targetLanguageLabel");
+let isChatLoading = false;
 
 
 /* =========================================
-   GET AI EXPLANATION HTML ELEMENTS
+   CHECK CHATBOT ELEMENTS
 ========================================= */
 
-const explainCodeInput = document.getElementById("explainCodeInput");
-
-const explainLanguage = document.getElementById("explainLanguage");
-
-const explainLanguageLabel = document.getElementById(
-    "explainLanguageLabel"
-);
-
-const explainButton = document.getElementById("explainButton");
-
-const explainButtonText = document.getElementById(
-    "explainButtonText"
-);
-
-const explanationOutput = document.getElementById(
-    "explanationOutput"
-);
-
-const explanationStatus = document.getElementById(
-    "explanationStatus"
-);
-
-const explainInputLineCount = document.getElementById(
-    "explainInputLineCount"
-);
-
-const explainClearButton = document.getElementById(
-    "explainClearButton"
-);
-
-const copyExplanationButton = document.getElementById(
-    "copyExplanationButton"
-);
-
-const explainStatusMessage = document.getElementById(
-    "explainStatusMessage"
-);
-
-
-/* =========================================
-   GET AI CODE GENERATOR HTML ELEMENTS
-========================================= */
-
-const generatorLanguage = document.getElementById(
-    "generatorLanguage"
-);
-
-const generatorPrompt = document.getElementById(
-    "generatorPrompt"
-);
-
-const clearGeneratorButton = document.getElementById(
-    "clearGeneratorButton"
-);
-
-const generateButton = document.getElementById(
-    "generateButton"
-);
-
-const generateButtonText = document.getElementById(
-    "generateButtonText"
-);
-
-const generatorStatus = document.getElementById(
-    "generatorStatus"
-);
-
-const generatedLanguageLabel = document.getElementById(
-    "generatedLanguageLabel"
-);
-
-const copyGeneratedCode = document.getElementById(
-    "copyGeneratedCode"
-);
-
-const generatedCode = document.getElementById(
-    "generatedCode"
-);
-
-
-/* =========================================
-   INITIAL VALUES
-========================================= */
-
-const DEFAULT_OUTPUT =
-    "Your converted code will appear here...";
-
-const DEFAULT_EXPLANATION =
-    "Your code explanation will appear here...";
-
-const DEFAULT_GENERATED_CODE =
-    "Your generated code will appear here...";
-
-let hasConvertedCode = false;
-
-let hasExplanation = false;
-
-let hasGeneratedCode = false;
-
-
-/* =========================================
-   CONVERTER LANGUAGE LABELS
-========================================= */
-
-function updateLanguageLabels() {
-
-    sourceLanguageLabel.textContent =
-        inputLanguage.options[
-            inputLanguage.selectedIndex
-        ].text.toUpperCase();
-
-    targetLanguageLabel.textContent =
-        outputLanguage.options[
-            outputLanguage.selectedIndex
-        ].text.toUpperCase();
-}
-
-
-/* =========================================
-   UPDATE CONVERTER LINE COUNTS
-========================================= */
-
-function updateLineCounts() {
-
-    const inputLines = codeInput.value
-        ? codeInput.value.split("\n").length
-        : 0;
-
-    const outputText = hasConvertedCode
-        ? outputCode.textContent
-        : "";
-
-    const outputLines = outputText
-        ? outputText.split("\n").length
-        : 0;
-
-    inputLineCount.textContent =
-        `${inputLines} ${inputLines === 1 ? "line" : "lines"}`;
-
-    outputLineCount.textContent =
-        `${outputLines} ${outputLines === 1 ? "line" : "lines"}`;
-}
-
-
-/* =========================================
-   CONVERTER STATUS MESSAGE
-========================================= */
-
-function showStatus(message, type) {
-
-    statusMessage.textContent = message;
-
-    statusMessage.className =
-        `status-message ${type}`;
-}
-
-
-function clearStatus() {
-
-    statusMessage.textContent = "";
-
-    statusMessage.className = "status-message";
-}
-
-
-/* =========================================
-   RESET CONVERTER OUTPUT
-========================================= */
-
-function resetOutput() {
-
-    outputCode.textContent = DEFAULT_OUTPUT;
-
-    hasConvertedCode = false;
-
-    updateLineCounts();
-}
-
-
-/* =========================================
-   CONVERTER LOADING STATE
-========================================= */
-
-function setLoading(isLoading) {
-
-    convertButton.disabled = isLoading;
-
-    if (isLoading) {
-
-        buttonIcon.textContent = "✦";
-
-        buttonIcon.classList.add("loading-pulse");
-
-        buttonText.textContent = "Converting...";
-
-    } else {
-
-        buttonIcon.textContent = "⚡";
-
-        buttonIcon.classList.remove("loading-pulse");
-
-        buttonText.textContent = "Convert & Optimize";
-    }
-}
-
-
-/* =========================================
-   CONVERT / OPTIMIZE CODE
-========================================= */
-
-async function optimizeCode() {
-
-    const code = codeInput.value.trim();
-
-    const sourceLanguage = inputLanguage.value;
-
-    const targetLanguage = outputLanguage.value;
-
-    clearStatus();
-
-    if (!code) {
-
-        showStatus(
-            "Please enter your source code first.",
-            "error"
-        );
-
-        codeInput.focus();
-
-        return;
-    }
-
-    if (sourceLanguage === targetLanguage) {
-
-        showStatus(
-            "Please select two different programming languages.",
-            "error"
-        );
-
-        return;
-    }
-
-    resetOutput();
-
-    setLoading(true);
-
-    showStatus(
-        "Algomancer AI is processing your code. Please wait...",
-        "loading"
+const chatbotElementsAvailable = [
+    chatMessages,
+    chatInput,
+    sendChatButton,
+    newChatButton,
+    clearChatButton,
+    chatTypingIndicator,
+    chatCharacterCount,
+    chatStatus
+].every(element => element !== null);
+
+if (!chatbotElementsAvailable) {
+
+    console.warn(
+        "Chatbot HTML elements are missing. Check the chatbot section IDs in index.html."
     );
 
-    try {
+} else {
 
-        const response = await fetch(`${API_URL}/optimize`, {
 
-            method: "POST",
+    /* =========================================
+       CHATBOT STATUS MESSAGE
+    ========================================= */
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+    function showChatStatus(message, type = "") {
 
-            body: JSON.stringify({
+        chatStatus.textContent = message;
 
-                code: code,
+        chatStatus.className = type
+            ? `chat-status ${type}`
+            : "chat-status";
+    }
 
-                input_language: sourceLanguage,
 
-                output_language: targetLanguage
+    function clearChatStatus() {
 
-            })
+        chatStatus.textContent = "";
 
-        });
+        chatStatus.className = "chat-status";
+    }
 
-        if (!response.ok) {
 
-            throw new Error(
-                `Backend returned HTTP ${response.status}`
-            );
-        }
+    /* =========================================
+       CHATBOT SCROLL
+    ========================================= */
 
-        const data = await response.json();
+    function scrollChatToBottom() {
 
-        if (!data.optimized_code) {
+        chatMessages.scrollTop =
+            chatMessages.scrollHeight;
+    }
 
-            throw new Error("No converted code was returned.");
-        }
 
-        const result = data.optimized_code.trim();
+    /* =========================================
+       CHATBOT MARKDOWN RENDERING
+    ========================================= */
+
+    function renderChatMarkdown(content) {
+
+        // Use Markdown rendering when the libraries
+        // are available in index.html.
 
         if (
-            result.startsWith("Server Error:") ||
-            result.startsWith("API Error:") ||
-            result.startsWith("Unexpected API response:")
+            typeof marked !== "undefined" &&
+            typeof DOMPurify !== "undefined"
         ) {
 
-            throw new Error(result);
+            const html = marked.parse(content);
+
+            return DOMPurify.sanitize(html);
         }
 
-        outputCode.textContent = result;
+        // Safe fallback if Markdown libraries are unavailable.
 
-        hasConvertedCode = true;
+        const safeText = document.createElement("div");
 
-        updateLineCounts();
+        safeText.textContent = content;
 
-        showStatus(
-            "Code converted successfully! Your result is ready.",
-            "success"
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Algomancer conversion error:",
-            error
-        );
-
-        resetOutput();
-
-        showStatus(
-            error.message.includes("Failed to fetch")
-                ? "Unable to connect to the backend. Please check the server and try again."
-                : `Conversion failed: ${error.message}`,
-            "error"
-        );
-
-    } finally {
-
-        setLoading(false);
-    }
-}
-
-
-/* =========================================
-   COPY OUTPUT CODE
-========================================= */
-
-async function copyCode() {
-
-    if (!hasConvertedCode) {
-
-        showStatus(
-            "There is no converted code to copy yet.",
-            "error"
-        );
-
-        return;
+        return safeText.innerHTML.replace(/\n/g, "<br>");
     }
 
-    try {
 
-        await navigator.clipboard.writeText(
-            outputCode.textContent
-        );
+    /* =========================================
+       CREATE CHAT MESSAGE
+    ========================================= */
 
-        showStatus(
-            "Converted code copied to clipboard!",
-            "success"
-        );
+    function createChatMessage(role, content) {
 
-    } catch (error) {
+        const messageWrapper =
+            document.createElement("div");
 
-        console.error("Clipboard error:", error);
+        messageWrapper.className =
+            `chat-message ${role}-message`;
 
-        showStatus(
-            "Unable to copy. Please copy the code manually.",
-            "error"
-        );
-    }
-}
+        const messageAvatar =
+            document.createElement("div");
 
+        messageAvatar.className = "chat-message-avatar";
 
-/* =========================================
-   DOWNLOAD OUTPUT CODE
-========================================= */
+        messageAvatar.textContent =
+            role === "user" ? "You" : "✦";
 
-function downloadCode() {
+        const messageContent =
+            document.createElement("div");
 
-    if (!hasConvertedCode) {
+        messageContent.className = "chat-message-content";
 
-        showStatus(
-            "There is no converted code to download yet.",
-            "error"
-        );
+        const messageBody =
+            document.createElement("div");
 
-        return;
-    }
+        messageBody.className = "chat-message-body";
 
-    const code = outputCode.textContent;
+        if (role === "assistant") {
 
-    const extensionMap = {
+            messageBody.innerHTML =
+                renderChatMarkdown(content);
 
-        python: "py",
-        java: "java",
-        javascript: "js",
-        c: "c",
-        cpp: "cpp"
+        } else {
 
-    };
+            // User messages are displayed as plain text.
 
-    const extension =
-        extensionMap[outputLanguage.value] || "txt";
+            messageBody.textContent = content;
+        }
 
-    const blob = new Blob(
-        [code],
-        { type: "text/plain;charset=utf-8" }
-    );
+        messageContent.appendChild(messageBody);
 
-    const url = URL.createObjectURL(blob);
+        // Add copy button only to AI responses.
 
-    const link = document.createElement("a");
+        if (role === "assistant") {
 
-    link.href = url;
+            const messageActions =
+                document.createElement("div");
 
-    link.download = `algomancer_output.${extension}`;
+            messageActions.className = "chat-message-actions";
 
-    document.body.appendChild(link);
+            const copyButton =
+                document.createElement("button");
 
-    link.click();
+            copyButton.type = "button";
 
-    document.body.removeChild(link);
+            copyButton.className = "chat-copy-button";
 
-    URL.revokeObjectURL(url);
+            copyButton.textContent = "Copy";
 
-    showStatus(
-        "Your converted code has been downloaded!",
-        "success"
-    );
-}
+            copyButton.addEventListener("click", async () => {
 
+                try {
 
-/* =========================================
-   CLEAR CONVERTER SOURCE CODE
-========================================= */
+                    await navigator.clipboard.writeText(content);
 
-function clearCode() {
+                    copyButton.textContent = "Copied!";
 
-    codeInput.value = "";
+                    setTimeout(() => {
 
-    resetOutput();
+                        copyButton.textContent = "Copy";
 
-    clearStatus();
+                    }, 1500);
 
-    codeInput.focus();
-}
+                } catch (error) {
 
+                    console.error(
+                        "Chat copy error:",
+                        error
+                    );
 
-/* =========================================
-   SWAP CONVERTER LANGUAGES
-========================================= */
+                    copyButton.textContent = "Failed";
+                }
 
-function swapLanguages() {
+            });
 
-    const previousInput = inputLanguage.value;
+            messageActions.appendChild(copyButton);
 
-    inputLanguage.value = outputLanguage.value;
+            messageContent.appendChild(messageActions);
+        }
 
-    outputLanguage.value = previousInput;
+        messageWrapper.appendChild(messageAvatar);
 
-    updateLanguageLabels();
+        messageWrapper.appendChild(messageContent);
 
-    clearStatus();
+        chatMessages.appendChild(messageWrapper);
 
-    resetOutput();
-}
-
-
-/* =========================================
-   AI EXPLANATION LANGUAGE LABEL
-========================================= */
-
-function updateExplanationLanguageLabel() {
-
-    explainLanguageLabel.textContent =
-        explainLanguage.options[
-            explainLanguage.selectedIndex
-        ].text.toUpperCase();
-}
-
-
-/* =========================================
-   UPDATE EXPLANATION LINE COUNT
-========================================= */
-
-function updateExplanationLineCount() {
-
-    const lines = explainCodeInput.value
-        ? explainCodeInput.value.split("\n").length
-        : 0;
-
-    explainInputLineCount.textContent =
-        `${lines} ${lines === 1 ? "line" : "lines"}`;
-}
-
-
-/* =========================================
-   AI EXPLANATION STATUS MESSAGE
-========================================= */
-
-function showExplanationStatus(message, type) {
-
-    explainStatusMessage.textContent = message;
-
-    explainStatusMessage.className =
-        `status-message ${type}`;
-}
-
-
-function clearExplanationStatus() {
-
-    explainStatusMessage.textContent = "";
-
-    explainStatusMessage.className = "status-message";
-}
-
-
-/* =========================================
-   EXPLANATION LOADING STATE
-========================================= */
-
-function setExplanationLoading(isLoading) {
-
-    explainButton.disabled = isLoading;
-
-    if (isLoading) {
-
-        explainButtonText.textContent =
-            "Analyzing Code...";
-
-        explanationStatus.textContent =
-            "AI is analyzing your code...";
-
-    } else {
-
-        explainButtonText.textContent =
-            "Explain Code";
-    }
-}
-
-
-/* =========================================
-   RESET EXPLANATION OUTPUT
-========================================= */
-
-function resetExplanation() {
-
-    explanationOutput.textContent =
-        DEFAULT_EXPLANATION;
-
-    explanationStatus.textContent =
-        "Waiting for code";
-
-    hasExplanation = false;
-}
-
-
-/* =========================================
-   AI CODE EXPLANATION
-========================================= */
-
-async function explainCode() {
-
-    const code = explainCodeInput.value.trim();
-
-    const language = explainLanguage.value;
-
-    clearExplanationStatus();
-
-    if (!code) {
-
-        showExplanationStatus(
-            "Please enter your code first.",
-            "error"
-        );
-
-        explainCodeInput.focus();
-
-        return;
+        scrollChatToBottom();
     }
 
-    resetExplanation();
 
-    setExplanationLoading(true);
+    /* =========================================
+       SHOW CHAT TYPING INDICATOR
+    ========================================= */
 
-    showExplanationStatus(
-        "Algomancer AI is analyzing your code. Please wait...",
-        "loading"
-    );
+    function showChatTyping(isTyping) {
 
-    try {
+        chatTypingIndicator.hidden = !isTyping;
 
-        console.log(
-            "Explanation API URL:",
-            `${API_URL}/explain`
-        );
+        if (isTyping) {
 
-        const response = await fetch(`${API_URL}/explain`, {
+            scrollChatToBottom();
+        }
+    }
 
-            method: "POST",
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+    /* =========================================
+       CHAT INPUT CHARACTER COUNT
+    ========================================= */
 
-            body: JSON.stringify({
+    function updateChatCharacterCount() {
 
-                code: code,
+        const count = chatInput.value.length;
 
-                input_language: language
+        chatCharacterCount.textContent =
+            `${count} / 12000`;
+    }
 
-            })
 
+    /* =========================================
+       CHAT LOADING STATE
+    ========================================= */
+
+    function setChatLoading(isLoading) {
+
+        isChatLoading = isLoading;
+
+        sendChatButton.disabled = isLoading;
+
+        chatInput.disabled = isLoading;
+
+        if (isLoading) {
+
+            sendChatButton.textContent = "Sending...";
+
+        } else {
+
+            sendChatButton.textContent = "Send";
+        }
+    }
+
+
+    /* =========================================
+       REMOVE CHAT WELCOME MESSAGE
+    ========================================= */
+
+    function removeChatWelcome() {
+
+        const welcomeMessage =
+            document.getElementById("chatWelcome");
+
+        if (welcomeMessage) {
+
+            welcomeMessage.remove();
+        }
+    }
+
+
+    /* =========================================
+       SEND MESSAGE TO AI CHATBOT
+    ========================================= */
+
+    async function sendChatMessage(message = null) {
+
+        if (isChatLoading) {
+
+            return;
+        }
+
+        const userMessage = (
+            message !== null
+                ? message
+                : chatInput.value
+        ).trim();
+
+        if (!userMessage) {
+
+            showChatStatus(
+                "Please enter a message first.",
+                "error"
+            );
+
+            chatInput.focus();
+
+            return;
+        }
+
+        if (userMessage.length > 12000) {
+
+            showChatStatus(
+                "Your message is too long. Please keep it under 12000 characters.",
+                "error"
+            );
+
+            return;
+        }
+
+        clearChatStatus();
+
+        removeChatWelcome();
+
+        // Display the user's message.
+
+        createChatMessage("user", userMessage);
+
+        // Clear the input field.
+
+        chatInput.value = "";
+
+        updateChatCharacterCount();
+
+        // Add user message to conversation history.
+
+        chatHistory.push({
+            role: "user",
+            content: userMessage
         });
 
-        console.log(
-            "Backend HTTP Status:",
-            response.status
-        );
+        // Keep the latest 20 messages, matching
+        // the backend's conversation-history limit.
 
-        const responseText = await response.text();
+        chatHistory = chatHistory.slice(-20);
 
-        console.log(
-            "Backend Raw Response:",
-            responseText
-        );
+        setChatLoading(true);
 
-        let data;
+        showChatTyping(true);
 
         try {
 
-            data = JSON.parse(responseText);
-
-        } catch {
-
-            throw new Error(
-                `Backend returned an invalid JSON response: ${responseText}`
+            console.log(
+                "Chatbot API URL:",
+                `${API_URL}/chat`
             );
+
+            const response = await fetch(
+                `${API_URL}/chat`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        messages: chatHistory
+                    })
+                }
+            );
+
+            const responseText = await response.text();
+
+            let data;
+
+            try {
+
+                data = JSON.parse(responseText);
+
+            } catch {
+
+                throw new Error(
+                    "Backend returned an invalid JSON response."
+                );
+            }
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.detail ||
+                    data.reply ||
+                    `Backend returned HTTP ${response.status}`
+                );
+            }
+
+            if (
+                !data.reply ||
+                typeof data.reply !== "string"
+            ) {
+
+                throw new Error(
+                    "The AI did not return a valid response."
+                );
+            }
+
+            const aiReply = data.reply.trim();
+
+            if (!aiReply) {
+
+                throw new Error(
+                    "The AI returned an empty response."
+                );
+            }
+
+            if (
+                aiReply.startsWith("Server Error:") ||
+                aiReply.startsWith("AI API Error:") ||
+                aiReply.startsWith("Unexpected response")
+            ) {
+
+                throw new Error(aiReply);
+            }
+
+            // Save the AI response to conversation history.
+
+            chatHistory.push({
+                role: "assistant",
+                content: aiReply
+            });
+
+            chatHistory = chatHistory.slice(-20);
+
+            // Display AI response.
+
+            createChatMessage(
+                "assistant",
+                aiReply
+            );
+
+            showChatStatus(
+                "Response generated successfully.",
+                "success"
+            );
+
+            console.log(
+                "Algomancer AI chatbot response received."
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Algomancer AI chatbot error:",
+                error
+            );
+
+            // Remove the failed user message from
+            // history so the user can retry safely.
+
+            if (
+                chatHistory.length > 0 &&
+                chatHistory[chatHistory.length - 1].role === "user"
+            ) {
+
+                chatHistory.pop();
+            }
+
+            showChatStatus(
+                error.message.includes("Failed to fetch")
+                    ? "Unable to connect to the chatbot backend. Please check the server and try again."
+                    : `Chat failed: ${error.message}`,
+                "error"
+            );
+
+        } finally {
+
+            showChatTyping(false);
+
+            setChatLoading(false);
+
+            chatInput.focus();
+        }
+    }
+
+
+    /* =========================================
+       NEW CHAT
+    ========================================= */
+
+    function startNewChat() {
+
+        if (isChatLoading) {
+
+            return;
         }
 
-        if (!response.ok) {
+        chatHistory = [];
 
-            throw new Error(
-                data.detail ||
-                data.explanation ||
-                `Backend returned HTTP ${response.status}`
-            );
+        chatMessages.innerHTML = `
+            <div class="chat-welcome" id="chatWelcome">
+                <div class="chat-welcome-icon">✦</div>
+
+                <h3>How can I help you today?</h3>
+
+                <p>
+                    Ask me anything about programming,
+                    education, science, technology,
+                    career guidance, writing and more.
+                </p>
+
+                <div class="chat-suggestions">
+                    <button
+                        type="button"
+                        class="chat-suggestion"
+                        data-prompt="Explain artificial intelligence in simple words."
+                    >
+                        Explain artificial intelligence
+                    </button>
+
+                    <button
+                        type="button"
+                        class="chat-suggestion"
+                        data-prompt="What is the difference between Java and Python?"
+                    >
+                        Compare Java and Python
+                    </button>
+
+                    <button
+                        type="button"
+                        class="chat-suggestion"
+                        data-prompt="Give me a roadmap to become a software developer."
+                    >
+                        Software developer roadmap
+                    </button>
+
+                    <button
+                        type="button"
+                        class="chat-suggestion"
+                        data-prompt="Explain how the internet works."
+                    >
+                        How does the internet work?
+                    </button>
+                </div>
+            </div>
+        `;
+
+        clearChatStatus();
+
+        chatInput.value = "";
+
+        updateChatCharacterCount();
+
+        showChatTyping(false);
+
+        scrollChatToBottom();
+
+        chatInput.focus();
+    }
+
+
+    /* =========================================
+       CLEAR CURRENT CHAT
+    ========================================= */
+
+    function clearCurrentChat() {
+
+        startNewChat();
+
+        showChatStatus(
+            "Conversation cleared.",
+            "success"
+        );
+    }
+
+
+    /* =========================================
+       SUGGESTED PROMPT BUTTONS
+    ========================================= */
+
+    chatMessages.addEventListener("click", event => {
+
+        const suggestion =
+            event.target.closest(".chat-suggestion");
+
+        if (!suggestion) {
+
+            return;
         }
 
-        if (!data.explanation) {
+        const prompt = suggestion.dataset.prompt;
 
-            throw new Error(
-                "No explanation was returned by the backend."
-            );
+        if (!prompt) {
+
+            return;
         }
 
-        const result = data.explanation.trim();
+        chatInput.value = prompt;
+
+        updateChatCharacterCount();
+
+        sendChatMessage(prompt);
+    });
+
+
+    /* =========================================
+       CHAT SEND BUTTON
+    ========================================= */
+
+    sendChatButton.addEventListener("click", () => {
+
+        sendChatMessage();
+    });
+
+
+    /* =========================================
+       CHAT INPUT KEYBOARD SUPPORT
+    ========================================= */
+
+    chatInput.addEventListener("keydown", event => {
+
+        // Enter sends the message.
+        // Shift + Enter creates a new line.
 
         if (
-            result.startsWith("Server Error:") ||
-            result.startsWith("API Error:") ||
-            result.startsWith("Unexpected API response:")
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.isComposing
         ) {
 
-            throw new Error(result);
+            event.preventDefault();
+
+            sendChatMessage();
         }
+    });
 
-        explanationOutput.textContent = result;
 
-        hasExplanation = true;
+    /* =========================================
+       CHAT INPUT CHARACTER COUNTER
+    ========================================= */
 
-        explanationStatus.textContent =
-            "Explanation generated successfully";
+    chatInput.addEventListener("input", () => {
 
-        showExplanationStatus(
-            "Code explanation generated successfully!",
-            "success"
-        );
+        updateChatCharacterCount();
 
-    } catch (error) {
+        clearChatStatus();
+    });
 
-        console.error(
-            "Algomancer explanation error:",
-            error
-        );
 
-        resetExplanation();
+    /* =========================================
+       NEW CHAT BUTTON
+    ========================================= */
 
-        showExplanationStatus(
-            error.message.includes("Failed to fetch")
-                ? "Unable to connect to the backend. Please check the server and try again."
-                : `Explanation failed: ${error.message}`,
-            "error"
-        );
-
-    } finally {
-
-        setExplanationLoading(false);
-    }
-}
-
-
-/* =========================================
-   COPY AI EXPLANATION
-========================================= */
-
-async function copyExplanation() {
-
-    if (!hasExplanation) {
-
-        showExplanationStatus(
-            "There is no explanation to copy yet.",
-            "error"
-        );
-
-        return;
-    }
-
-    try {
-
-        await navigator.clipboard.writeText(
-            explanationOutput.textContent
-        );
-
-        showExplanationStatus(
-            "AI explanation copied to clipboard!",
-            "success"
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Explanation clipboard error:",
-            error
-        );
-
-        showExplanationStatus(
-            "Unable to copy. Please copy the explanation manually.",
-            "error"
-        );
-    }
-}
-
-
-/* =========================================
-   CLEAR AI EXPLANATION INPUT
-========================================= */
-
-function clearExplanationCode() {
-
-    explainCodeInput.value = "";
-
-    resetExplanation();
-
-    updateExplanationLineCount();
-
-    clearExplanationStatus();
-
-    explainCodeInput.focus();
-}
-
-
-/* =========================================
-   AI CODE GENERATOR
-========================================= */
-
-/* UPDATE GENERATOR LANGUAGE LABEL */
-
-function updateGeneratorLanguageLabel() {
-
-    generatedLanguageLabel.textContent =
-        generatorLanguage.value.toUpperCase();
-}
-
-
-/* GENERATOR STATUS MESSAGE */
-
-function showGeneratorStatus(message, type) {
-
-    generatorStatus.textContent = message;
-
-    generatorStatus.className =
-        `status-message ${type}`;
-}
-
-
-function clearGeneratorStatus() {
-
-    generatorStatus.textContent = "";
-
-    generatorStatus.className = "status-message";
-}
-
-
-/* RESET GENERATED CODE */
-
-function resetGeneratedCode() {
-
-    generatedCode.textContent =
-        DEFAULT_GENERATED_CODE;
-
-    hasGeneratedCode = false;
-}
-
-
-/* GENERATOR LOADING STATE */
-
-function setGeneratorLoading(isLoading) {
-
-    generateButton.disabled = isLoading;
-
-    if (isLoading) {
-
-        generateButtonText.textContent =
-            "Generating...";
-
-    } else {
-
-        generateButtonText.textContent =
-            "Generate Code";
-    }
-}
-
-
-/* GENERATE CODE USING AI */
-
-async function generateCode() {
-
-    const prompt = generatorPrompt.value.trim();
-
-    const language = generatorLanguage.value;
-
-    clearGeneratorStatus();
-
-    // Validate prompt
-
-    if (!prompt) {
-
-        showGeneratorStatus(
-            "Please describe the code you want to generate.",
-            "error"
-        );
-
-        generatorPrompt.focus();
-
-        return;
-    }
-
-    // Reset previous generated code
-
-    resetGeneratedCode();
-
-    // Start loading
-
-    setGeneratorLoading(true);
-
-    showGeneratorStatus(
-        "Algomancer AI is generating your code. Please wait...",
-        "loading"
+    newChatButton.addEventListener(
+        "click",
+        startNewChat
     );
 
-    try {
 
-        console.log(
-            "Code Generator API URL:",
-            `${API_URL}/generate`
-        );
+    /* =========================================
+       CLEAR CHAT BUTTON
+    ========================================= */
 
-        const response = await fetch(`${API_URL}/generate`, {
+    clearChatButton.addEventListener(
+        "click",
+        clearCurrentChat
+    );
 
-            method: "POST",
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+    /* =========================================
+       INITIALIZE CHATBOT
+    ========================================= */
 
-            body: JSON.stringify({
+    updateChatCharacterCount();
 
-                prompt: prompt,
+    showChatTyping(false);
 
-                language: language
+    console.log(
+        "Algomancer AI chatbot initialized successfully."
+    );
 
-            })
-
-        });
-
-        const responseText = await response.text();
-
-        let data;
-
-        try {
-
-            data = JSON.parse(responseText);
-
-        } catch {
-
-            throw new Error(
-                "Backend returned an invalid JSON response."
-            );
-        }
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                data.message ||
-                `Backend returned HTTP ${response.status}`
-            );
-        }
-
-        if (
-            !data.generated_code ||
-            typeof data.generated_code !== "string"
-        ) {
-
-            throw new Error(
-                "No generated code was returned by the backend."
-            );
-        }
-
-        const result = data.generated_code.trim();
-
-        if (!result) {
-
-            throw new Error(
-                "The AI returned empty code. Please try again."
-            );
-        }
-
-        if (
-            result.startsWith("Server Error:") ||
-            result.startsWith("API Error:") ||
-            result.startsWith("Unexpected API response:")
-        ) {
-
-            throw new Error(result);
-        }
-
-        // Display generated code safely
-
-        generatedCode.textContent = result;
-
-        hasGeneratedCode = true;
-
-        updateGeneratorLanguageLabel();
-
-        showGeneratorStatus(
-            "Code generated successfully! Your result is ready.",
-            "success"
-        );
-
-        console.log(
-            "AI code generation successful."
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Algomancer AI code generation error:",
-            error
-        );
-
-        resetGeneratedCode();
-
-        showGeneratorStatus(
-            error.message.includes("Failed to fetch")
-                ? "Unable to connect to the backend. Please check the server and try again."
-                : `Code generation failed: ${error.message}`,
-            "error"
-        );
-
-    } finally {
-
-        setGeneratorLoading(false);
-    }
 }
 
 
-/* =========================================
-   COPY GENERATED CODE
-========================================= */
-
-async function copyGeneratedCodeToClipboard() {
-
-    if (!hasGeneratedCode) {
-
-        showGeneratorStatus(
-            "There is no generated code to copy yet.",
-            "error"
-        );
-
-        return;
-    }
-
-    try {
-
-        await navigator.clipboard.writeText(
-            generatedCode.textContent
-        );
-
-        showGeneratorStatus(
-            "Generated code copied to clipboard!",
-            "success"
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Generator clipboard error:",
-            error
-        );
-
-        showGeneratorStatus(
-            "Unable to copy. Please copy the code manually.",
-            "error"
-        );
-    }
-}
-
-
-/* =========================================
-   CLEAR GENERATOR INPUT
-========================================= */
-
-function clearGeneratorInput() {
-
-    generatorPrompt.value = "";
-
-    resetGeneratedCode();
-
-    clearGeneratorStatus();
-
-    generatorPrompt.focus();
-}
-
-
-/* =========================================
-   EVENT LISTENERS - CONVERTER
-========================================= */
-
-convertButton.addEventListener(
-    "click",
-    optimizeCode
-);
-
-copyButton.addEventListener(
-    "click",
-    copyCode
-);
-
-downloadButton.addEventListener(
-    "click",
-    downloadCode
-);
-
-clearButton.addEventListener(
-    "click",
-    clearCode
-);
-
-swapButton.addEventListener(
-    "click",
-    swapLanguages
-);
-
-inputLanguage.addEventListener("change", () => {
-
-    updateLanguageLabels();
-
-    clearStatus();
-
-});
-
-outputLanguage.addEventListener("change", () => {
-
-    updateLanguageLabels();
-
-    clearStatus();
-
-});
-
-codeInput.addEventListener("input", () => {
-
-    updateLineCounts();
-
-    clearStatus();
-
-});
-
-
-/* =========================================
-   EVENT LISTENERS - AI EXPLANATION
-========================================= */
-
-explainButton.addEventListener(
-    "click",
-    explainCode
-);
-
-copyExplanationButton.addEventListener(
-    "click",
-    copyExplanation
-);
-
-explainClearButton.addEventListener(
-    "click",
-    clearExplanationCode
-);
-
-explainLanguage.addEventListener("change", () => {
-
-    updateExplanationLanguageLabel();
-
-    clearExplanationStatus();
-
-});
-
-explainCodeInput.addEventListener("input", () => {
-
-    updateExplanationLineCount();
-
-    clearExplanationStatus();
-
-});
-
-
-/* =========================================
-   EVENT LISTENERS - AI CODE GENERATOR
-========================================= */
-
-generateButton.addEventListener(
-    "click",
-    generateCode
-);
-
-copyGeneratedCode.addEventListener(
-    "click",
-    copyGeneratedCodeToClipboard
-);
-
-clearGeneratorButton.addEventListener(
-    "click",
-    clearGeneratorInput
-);
-
-generatorLanguage.addEventListener("change", () => {
-
-    updateGeneratorLanguageLabel();
-
-    clearGeneratorStatus();
-
-});
-
-
-/* =========================================
-   INITIALIZE FRONTEND
-========================================= */
-
-updateLanguageLabels();
-
-updateLineCounts();
-
-resetOutput();
-
-updateExplanationLanguageLabel();
-
-updateExplanationLineCount();
-
-resetExplanation();
-
-updateGeneratorLanguageLabel();
-
-resetGeneratedCode();
-
-
-/* FRONTEND INITIALIZED */
-
-console.log(
-    "Algomancer AI frontend initialized successfully."
-);
+/* =====================================================
+   END OF ALGOMANCER AI CHATBOT
+===================================================== */

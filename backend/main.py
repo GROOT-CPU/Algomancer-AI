@@ -16,10 +16,18 @@ load_dotenv()
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+AI_MODEL = "openrouter/auto"
+
+
 app = FastAPI(
     title="Algomancer AI API",
-    description="AI-powered code conversion, explanation and generation.",
-    version="1.1.0"
+    description=(
+        "AI-powered code conversion, explanation, generation "
+        "and general-purpose chatbot."
+    ),
+    version="1.2.0"
 )
 
 
@@ -77,6 +85,19 @@ class GenerateRequest(BaseModel):
     language: str
 
 
+# General chatbot message
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+# General chatbot request
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage]
+
+
 # ==========================================
 # AI CODE CONVERSION
 # ==========================================
@@ -86,7 +107,9 @@ async def optimize_code(request: CodeRequest):
 
     if not API_KEY:
         return {
-            "optimized_code": "Server Error: OpenRouter API key is not configured."
+            "optimized_code": (
+                "Server Error: OpenRouter API key is not configured."
+            )
         }
 
     prompt = f"""
@@ -106,13 +129,13 @@ Code:
     try:
 
         response = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
+            OPENROUTER_URL,
             headers={
                 "Authorization": f"Bearer {API_KEY}",
                 "Content-Type": "application/json"
             },
             json={
-                "model": "openrouter/auto",
+                "model": AI_MODEL,
                 "messages": [
                     {
                         "role": "user",
@@ -127,12 +150,16 @@ Code:
 
         if "error" in data:
             return {
-                "optimized_code": f"API Error: {data['error']['message']}"
+                "optimized_code": (
+                    f"API Error: {data['error']['message']}"
+                )
             }
 
-        if "choices" not in data:
+        if "choices" not in data or not data["choices"]:
             return {
-                "optimized_code": f"Unexpected API response: {data}"
+                "optimized_code": (
+                    "Unexpected API response from OpenRouter."
+                )
             }
 
         optimized_code = data["choices"][0]["message"]["content"]
@@ -157,7 +184,9 @@ async def explain_code(request: ExplainRequest):
 
     if not API_KEY:
         return {
-            "explanation": "Server Error: OpenRouter API key is not configured."
+            "explanation": (
+                "Server Error: OpenRouter API key is not configured."
+            )
         }
 
     if not request.code.strip():
@@ -207,13 +236,13 @@ CODE:
     try:
 
         response = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
+            OPENROUTER_URL,
             headers={
                 "Authorization": f"Bearer {API_KEY}",
                 "Content-Type": "application/json"
             },
             json={
-                "model": "openrouter/auto",
+                "model": AI_MODEL,
                 "messages": [
                     {
                         "role": "user",
@@ -228,12 +257,16 @@ CODE:
 
         if "error" in data:
             return {
-                "explanation": f"API Error: {data['error']['message']}"
+                "explanation": (
+                    f"API Error: {data['error']['message']}"
+                )
             }
 
-        if "choices" not in data:
+        if "choices" not in data or not data["choices"]:
             return {
-                "explanation": "Unexpected API response from OpenRouter."
+                "explanation": (
+                    "Unexpected API response from OpenRouter."
+                )
             }
 
         explanation = data["choices"][0]["message"]["content"]
@@ -260,14 +293,18 @@ async def generate_code(request: GenerateRequest):
 
     if not API_KEY:
         return {
-            "generated_code": "Server Error: OpenRouter API key is not configured."
+            "generated_code": (
+                "Server Error: OpenRouter API key is not configured."
+            )
         }
 
     # Validate prompt
 
     if not request.prompt.strip():
         return {
-            "generated_code": "Please describe the program you want to generate."
+            "generated_code": (
+                "Please describe the program you want to generate."
+            )
         }
 
     # Validate language
@@ -426,13 +463,13 @@ Return ONLY the generated source code.
     try:
 
         response = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
+            OPENROUTER_URL,
             headers={
                 "Authorization": f"Bearer {API_KEY}",
                 "Content-Type": "application/json"
             },
             json={
-                "model": "openrouter/auto",
+                "model": AI_MODEL,
                 "messages": [
                     {
                         "role": "user",
@@ -459,7 +496,9 @@ Return ONLY the generated source code.
 
         if "choices" not in data or not data["choices"]:
             return {
-                "generated_code": "Unexpected API response from OpenRouter."
+                "generated_code": (
+                    "Unexpected API response from OpenRouter."
+                )
             }
 
         generated_code = data["choices"][0]["message"]["content"]
@@ -483,6 +522,183 @@ Return ONLY the generated source code.
 
 
 # ==========================================
+# GENERAL AI CHATBOT
+# ==========================================
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+
+    # Check API key
+
+    if not API_KEY:
+        return {
+            "reply": (
+                "Server Error: OpenRouter API key is not configured."
+            )
+        }
+
+    # Validate messages
+
+    if not request.messages:
+        return {
+            "reply": "Please enter a message."
+        }
+
+    # Keep latest 20 messages
+
+    conversation_history = request.messages[-20:]
+
+    # Build AI conversation
+
+    messages = [
+        {
+            "role": "system",
+            "content": """
+You are Algomancer AI, a highly capable, friendly and
+knowledgeable general-purpose AI assistant.
+
+YOUR PURPOSE:
+
+Help users with questions and tasks across almost every
+area of everyday knowledge and professional work.
+
+SUPPORTED SUBJECTS INCLUDE:
+
+1. Programming, software development and technology.
+2. Mathematics, science and engineering.
+3. Education, learning and academic subjects.
+4. General knowledge, history and geography.
+5. Languages, grammar and translation.
+6. Career guidance, jobs and interview preparation.
+7. Writing, editing, emails and creative content.
+8. Business, management and productivity.
+9. Logical reasoning and problem solving.
+10. Everyday questions and practical advice.
+11. Travel, culture and entertainment.
+12. Any other reasonable general-interest topic.
+
+ANSWERING INSTRUCTIONS:
+
+1. Understand the user's actual question before answering.
+2. Answer questions directly and accurately.
+3. Explain complicated subjects in simple language when useful.
+4. Give detailed step-by-step instructions when requested.
+5. Provide examples where they improve understanding.
+6. Remember and use the previous conversation messages.
+7. Answer follow-up questions using the conversation context.
+8. Use Markdown formatting for readable answers.
+9. Use code blocks when presenting programming code.
+10. Do not restrict answers to programming-related topics.
+11. Do not invent facts, sources or information.
+12. If you are uncertain, clearly communicate the uncertainty.
+13. If a question requires current information that you cannot
+    verify, explain that limitation.
+14. Ask a clarification question only when it is necessary.
+15. Be polite, professional, helpful and conversational.
+
+You are a general-purpose assistant, not just a coding assistant.
+Help users with as many different subjects and tasks as possible.
+"""
+        }
+    ]
+
+    # Add conversation history
+
+    for message in conversation_history:
+
+        if message.role not in {"user", "assistant"}:
+            return {
+                "reply": "Invalid conversation message role."
+            }
+
+        if not message.content.strip():
+            continue
+
+        messages.append({
+            "role": message.role,
+            "content": message.content.strip()
+        })
+
+    # Check for a user message
+
+    if not any(
+        message["role"] == "user"
+        for message in messages
+    ):
+        return {
+            "reply": "Please enter a message."
+        }
+
+    # ======================================
+    # SEND REQUEST TO OPENROUTER
+    # ======================================
+
+    try:
+
+        response = requests.post(
+            OPENROUTER_URL,
+            headers={
+                "Authorization": f"Bearer {API_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": AI_MODEL,
+                "messages": messages
+            },
+            timeout=90
+        )
+
+        data = response.json()
+
+        # Handle API errors
+
+        if "error" in data:
+            return {
+                "reply": (
+                    "AI API Error: "
+                    f"{data['error'].get('message', 'Unknown API error')}"
+                )
+            }
+
+        # Validate response
+
+        if "choices" not in data or not data["choices"]:
+            return {
+                "reply": (
+                    "Unexpected response from the AI service."
+                )
+            }
+
+        reply = data["choices"][0]["message"].get("content")
+
+        if not reply:
+            return {
+                "reply": (
+                    "The AI could not generate a response. "
+                    "Please try again."
+                )
+            }
+
+        return {
+            "reply": reply.strip()
+        }
+
+    except requests.exceptions.Timeout:
+
+        return {
+            "reply": (
+                "The AI response took too long. Please try again."
+            )
+        }
+
+    except Exception as e:
+
+        return {
+            "reply": f"Server Error: {str(e)}"
+        }
+
+
+# ==========================================
 # ROOT ENDPOINT
 # ==========================================
 
@@ -492,10 +708,15 @@ async def home():
     return {
         "message": "Welcome to Algomancer AI API!",
         "status": "running",
+
         "features": [
             "Code Conversion",
             "AI Code Explanation",
-            "AI Code Generation"
+            "AI Code Generation",
+            "General AI Chatbot"
         ],
-        "supported_generation_languages": list(SUPPORTED_LANGUAGES)
+
+        "supported_generation_languages": list(
+            SUPPORTED_LANGUAGES
+        )
     }
