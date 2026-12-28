@@ -1,234 +1,803 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Algomancer AI | Intelligent Code Converter</title>
-    <meta name="description" content="Convert and optimize code across multiple programming languages with Algomancer AI.">
+    <title>Algomancer AI | Intelligent Code Converter & Explainer</title>
+
+    <meta
+        name="description"
+        content="Convert, optimize and understand code across multiple programming languages with Algomancer AI."
+    >
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    >
 
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
+    <!-- BACKGROUND EFFECTS -->
+
     <div class="background-glow glow-one"></div>
     <div class="background-glow glow-two"></div>
 
+
+    <!-- NAVIGATION -->
+
     <header class="navbar">
+
         <a href="#" class="brand">
+
             <span class="brand-icon">⚡</span>
-            <span>Algo<span class="brand-highlight">mancer</span></span>
+
+            <span>
+                Algo<span class="brand-highlight">mancer</span>
+            </span>
+
             <span class="brand-ai">AI</span>
+
         </a>
 
+
         <nav class="nav-links">
-            <a href="#converter" class="active">Code Converter</a>
-            <a href="#features">Features</a>
+
+            <a href="#converter" class="active">
+                Code Converter
+            </a>
+
+            <a href="#explanation">
+                AI Explanation
+            </a>
+
+            <a href="#features">
+                Features
+            </a>
+
         </nav>
 
+
         <div class="nav-status">
+
             <span class="status-dot"></span>
             AI Engine
+
         </div>
+
     </header>
+
 
     <main>
 
+
+        <!-- HERO SECTION -->
+
         <section class="hero">
+
             <div class="hero-badge">
-                <span>✦</span> AI-POWERED DEVELOPMENT
+
+                <span>✦</span>
+                AI-POWERED DEVELOPMENT
+
             </div>
 
+
             <h1>
+
                 Your Code.<br>
+
                 <span>Any Language.</span>
+
             </h1>
 
+
             <p class="hero-description">
-                Convert and optimize your code with AI.
+
+                Convert, optimize and understand your code with AI.
                 Write once, transform anywhere.
+
             </p>
 
+
             <div class="language-tags">
+
                 <span>Python</span>
                 <span>Java</span>
                 <span>JavaScript</span>
                 <span>C</span>
                 <span>C++</span>
+
             </div>
+
         </section>
+
+
+
+        <!-- =====================================
+             CODE CONVERTER SECTION
+        ====================================== -->
 
         <section class="converter-section" id="converter">
 
+
+            <!-- SECTION HEADING -->
+
             <div class="section-heading">
+
                 <div>
-                    <span class="section-label">WORKSPACE</span>
+
+                    <span class="section-label">
+                        WORKSPACE
+                    </span>
+
                     <h2>Code Converter</h2>
-                    <p>Transform your code intelligently.</p>
+
+                    <p>
+                        Transform your code intelligently.
+                    </p>
+
                 </div>
 
+
                 <div class="workspace-badge">
+
                     <span class="status-dot"></span>
                     Ready to convert
+
                 </div>
+
             </div>
+
+
+
+            <!-- LANGUAGE SELECTION -->
 
             <div class="language-toolbar">
 
+
                 <div class="language-field">
-                    <label for="inputLanguage">SOURCE LANGUAGE</label>
+
+                    <label for="inputLanguage">
+                        SOURCE LANGUAGE
+                    </label>
+
+
                     <select id="inputLanguage">
+
                         <option value="python">Python</option>
                         <option value="java">Java</option>
                         <option value="javascript">JavaScript</option>
                         <option value="c">C</option>
                         <option value="cpp">C++</option>
+
                     </select>
+
                 </div>
 
-                <button class="swap-button" id="swapButton" title="Swap languages" type="button">
+
+
+                <button
+                    class="swap-button"
+                    id="swapButton"
+                    title="Swap languages"
+                    type="button"
+                >
                     ⇄
                 </button>
 
+
+
                 <div class="language-field">
-                    <label for="outputLanguage">TARGET LANGUAGE</label>
+
+                    <label for="outputLanguage">
+                        TARGET LANGUAGE
+                    </label>
+
+
                     <select id="outputLanguage">
+
                         <option value="java">Java</option>
                         <option value="python">Python</option>
                         <option value="javascript">JavaScript</option>
                         <option value="c">C</option>
                         <option value="cpp">C++</option>
+
                     </select>
+
                 </div>
+
 
             </div>
 
+
+
+            <!-- CONVERTER EDITORS -->
+
             <div class="editor-grid">
+
+
+                <!-- SOURCE CODE EDITOR -->
 
                 <div class="editor-panel">
 
+
                     <div class="editor-header">
+
                         <div class="editor-title">
+
                             <span class="editor-dot source-dot"></span>
+
                             <span>Source Code</span>
+
                         </div>
 
-                        <span class="editor-language" id="sourceLanguageLabel">PYTHON</span>
+
+                        <span
+                            class="editor-language"
+                            id="sourceLanguageLabel"
+                        >
+                            PYTHON
+                        </span>
+
                     </div>
+
+
 
                     <textarea
                         id="codeInput"
                         spellcheck="false"
                         autocapitalize="off"
                         autocomplete="off"
-                        placeholder="// Paste your source code here...&#10;&#10;Start writing or paste your code to begin."
+                        placeholder="// Paste your source code here...
+
+Start writing or paste your code to begin."
                     ></textarea>
 
+
+
                     <div class="editor-footer">
-                        <span id="inputLineCount">0 lines</span>
-                        <button type="button" class="text-button" id="clearButton">
+
+                        <span id="inputLineCount">
+                            0 lines
+                        </span>
+
+
+                        <button
+                            type="button"
+                            class="text-button"
+                            id="clearButton"
+                        >
                             Clear code
                         </button>
+
                     </div>
 
+
                 </div>
+
+
+
+                <!-- CONVERTED CODE OUTPUT -->
 
                 <div class="editor-panel output-panel">
 
+
                     <div class="editor-header">
+
                         <div class="editor-title">
+
                             <span class="editor-dot output-dot"></span>
+
                             <span>Converted Code</span>
+
                         </div>
 
-                        <span class="editor-language" id="targetLanguageLabel">JAVA</span>
+
+                        <span
+                            class="editor-language"
+                            id="targetLanguageLabel"
+                        >
+                            JAVA
+                        </span>
+
                     </div>
 
-                    <pre id="outputCode" aria-live="polite">Your converted code will appear here...</pre>
+
+
+                    <pre
+                        id="outputCode"
+                        aria-live="polite"
+                    >Your converted code will appear here...</pre>
+
+
 
                     <div class="editor-footer">
-                        <span id="outputLineCount">0 lines</span>
+
+                        <span id="outputLineCount">
+                            0 lines
+                        </span>
+
 
                         <div class="output-actions">
-                            <button type="button" class="text-button" id="copyButton">
+
+
+                            <button
+                                type="button"
+                                class="text-button"
+                                id="copyButton"
+                            >
                                 Copy
                             </button>
 
-                            <button type="button" class="text-button" id="downloadButton">
+
+                            <button
+                                type="button"
+                                class="text-button"
+                                id="downloadButton"
+                            >
                                 Download
                             </button>
+
+
                         </div>
+
                     </div>
+
 
                 </div>
 
+
             </div>
+
+
+
+            <!-- CONVERSION BUTTON -->
 
             <div class="conversion-actions">
 
+
                 <div class="conversion-info">
+
                     <span class="sparkle">✦</span>
+
                     AI-powered code transformation
+
                 </div>
 
-                <button type="button" id="convertButton" class="convert-button">
+
+
+                <button
+                    type="button"
+                    id="convertButton"
+                    class="convert-button"
+                >
+
                     <span id="buttonIcon">⚡</span>
-                    <span id="buttonText">Convert & Optimize</span>
+
+                    <span id="buttonText">
+                        Convert & Optimize
+                    </span>
+
                     <span class="button-arrow">→</span>
+
                 </button>
+
 
             </div>
 
-            <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
+
+
+            <!-- CONVERTER STATUS -->
+
+            <div
+                id="statusMessage"
+                class="status-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
 
         </section>
 
-        <section class="features-section" id="features">
+
+
+        <!-- =====================================
+             AI CODE EXPLANATION SECTION
+        ====================================== -->
+
+        <section
+            class="converter-section explanation-section"
+            id="explanation"
+        >
+
+
+            <!-- EXPLANATION HEADING -->
+
+            <div class="section-heading">
+
+
+                <div>
+
+                    <span class="section-label">
+                        AI ASSISTANT
+                    </span>
+
+                    <h2>AI Code Explanation</h2>
+
+                    <p>
+                        Understand your code with intelligent,
+                        structured explanations.
+                    </p>
+
+                </div>
+
+
+
+                <div class="workspace-badge">
+
+                    <span class="status-dot"></span>
+
+                    Ready to explain
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- EXPLANATION LANGUAGE -->
+
+            <div class="language-toolbar">
+
+
+                <div class="language-field">
+
+                    <label for="explainLanguage">
+                        PROGRAMMING LANGUAGE
+                    </label>
+
+
+                    <select id="explainLanguage">
+
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="c">C</option>
+                        <option value="cpp">C++</option>
+
+                    </select>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- EXPLANATION EDITORS -->
+
+            <div class="editor-grid">
+
+
+                <!-- EXPLANATION SOURCE CODE -->
+
+                <div class="editor-panel">
+
+
+                    <div class="editor-header">
+
+
+                        <div class="editor-title">
+
+                            <span class="editor-dot source-dot"></span>
+
+                            <span>Code Input</span>
+
+                        </div>
+
+
+
+                        <span
+                            class="editor-language"
+                            id="explainLanguageLabel"
+                        >
+                            PYTHON
+                        </span>
+
+
+                    </div>
+
+
+
+                    <textarea
+                        id="explainCodeInput"
+                        spellcheck="false"
+                        autocapitalize="off"
+                        autocomplete="off"
+                        placeholder="// Paste your code here to understand how it works..."
+                    ></textarea>
+
+
+
+                    <div class="editor-footer">
+
+
+                        <span id="explainInputLineCount">
+                            0 lines
+                        </span>
+
+
+
+                        <button
+                            type="button"
+                            class="text-button"
+                            id="explainClearButton"
+                        >
+                            Clear code
+                        </button>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- AI EXPLANATION OUTPUT -->
+
+                <div class="editor-panel output-panel">
+
+
+                    <div class="editor-header">
+
+
+                        <div class="editor-title">
+
+                            <span class="editor-dot output-dot"></span>
+
+                            <span>AI Explanation</span>
+
+                        </div>
+
+
+
+                        <span class="editor-language">
+                            AI GENERATED
+                        </span>
+
+
+                    </div>
+
+
+
+                    <div
+                        id="explanationOutput"
+                        class="explanation-output"
+                        aria-live="polite"
+                    >Your code explanation will appear here...</div>
+
+
+
+                    <div class="editor-footer">
+
+
+                        <span id="explanationStatus">
+                            Waiting for code
+                        </span>
+
+
+
+                        <button
+                            type="button"
+                            class="text-button"
+                            id="copyExplanationButton"
+                        >
+                            Copy Explanation
+                        </button>
+
+
+                    </div>
+
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- EXPLAIN BUTTON -->
+
+            <div class="conversion-actions">
+
+
+                <div class="conversion-info">
+
+                    <span class="sparkle">✦</span>
+
+                    Understand your code with AI
+
+                </div>
+
+
+
+                <button
+                    type="button"
+                    id="explainButton"
+                    class="convert-button"
+                >
+
+                    <span>✦</span>
+
+                    <span id="explainButtonText">
+                        Explain Code
+                    </span>
+
+                    <span class="button-arrow">→</span>
+
+                </button>
+
+
+            </div>
+
+
+
+            <!-- EXPLANATION STATUS -->
+
+            <div
+                id="explainStatusMessage"
+                class="status-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+
+        </section>
+
+
+
+        <!-- =====================================
+             FEATURES SECTION
+        ====================================== -->
+
+        <section
+            class="features-section"
+            id="features"
+        >
+
 
             <div class="features-heading">
-                <span class="section-label">WHY ALGOMANCER?</span>
+
+
+                <span class="section-label">
+                    WHY ALGOMANCER?
+                </span>
+
+
                 <h2>Built for developers.</h2>
-                <p>Everything you need for smarter code transformation.</p>
+
+
+                <p>
+                    Everything you need for smarter code transformation
+                    and understanding.
+                </p>
+
+
             </div>
+
+
 
             <div class="feature-grid">
 
+
+                <!-- FEATURE 1 -->
+
                 <article class="feature-card">
-                    <div class="feature-icon purple-icon">✦</div>
+
+                    <div class="feature-icon purple-icon">
+                        ✦
+                    </div>
+
                     <h3>AI-Powered Conversion</h3>
-                    <p>Transform code between programming languages with AI assistance.</p>
+
+                    <p>
+                        Transform code between programming languages
+                        with AI assistance.
+                    </p>
+
                 </article>
 
+
+
+                <!-- FEATURE 2 -->
+
                 <article class="feature-card">
-                    <div class="feature-icon blue-icon">⌘</div>
+
+                    <div class="feature-icon blue-icon">
+                        ⌘
+                    </div>
+
                     <h3>Smart Optimization</h3>
-                    <p>Generate clean, structured code while preserving core logic.</p>
+
+                    <p>
+                        Generate clean, structured code while
+                        preserving core logic.
+                    </p>
+
                 </article>
 
+
+
+                <!-- FEATURE 3 -->
+
                 <article class="feature-card">
-                    <div class="feature-icon green-icon">↗</div>
-                    <h3>Developer Friendly</h3>
-                    <p>Copy or download converted code directly from your workspace.</p>
+
+                    <div class="feature-icon green-icon">
+                        ↗
+                    </div>
+
+                    <h3>AI Code Explanation</h3>
+
+                    <p>
+                        Understand program logic, functions,
+                        complexity and execution with AI.
+                    </p>
+
                 </article>
+
 
             </div>
 
+
         </section>
+
 
     </main>
 
+
+
+    <!-- =====================================
+         FOOTER
+    ====================================== -->
+
     <footer>
-        <div class="footer-brand">⚡ Algomancer AI</div>
-        <p>Built for developers. Powered by AI.</p>
-        <span>© 2026 Algomancer AI</span>
+
+
+        <div class="footer-brand">
+            ⚡ Algomancer AI
+        </div>
+
+
+        <p>
+            Built for developers. Powered by AI.
+        </p>
+
+
+        <span>
+            © 2026 Algomancer AI
+        </span>
+
+
     </footer>
+
+
+
+    <!-- JAVASCRIPT -->
 
     <script src="script.js"></script>
 
+
 </body>
+
 </html>

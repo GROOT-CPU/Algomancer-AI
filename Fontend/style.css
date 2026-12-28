@@ -1,14 +1,10 @@
-
-/* =========================================
-   ALGOMANCER AI - PROFESSIONAL LIGHT UI
-========================================= */
-
 :root {
     --background: #ffffff;
     --surface: #f7f7f8;
     --surface-hover: #eeeeef;
     --border: #e5e5e5;
     --text: #202123;
+    
     --muted: #737373;
     --primary: #10a37f;
     --primary-dark: #0d8c6d;
