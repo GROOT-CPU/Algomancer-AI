@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 
 # ==========================================
-# ENVIRONMENT CONFIGURATION
+# 1. ENVIRONMENT CONFIGURATION
 # ==========================================
 
 load_dotenv()
@@ -24,7 +24,7 @@ DEFAULT_TIMEOUT = 90
 
 
 # ==========================================
-# FASTAPI APPLICATION
+# 2. FASTAPI APPLICATION
 # ==========================================
 
 app = FastAPI(
@@ -33,12 +33,12 @@ app = FastAPI(
         "AI-powered code conversion, explanation, generation "
         "and general-purpose chatbot."
     ),
-    version="2.0.0"
+    version="2.1.0"
 )
 
 
 # ==========================================
-# CORS CONFIGURATION
+# 3. CORS CONFIGURATION
 # ==========================================
 
 app.add_middleware(
@@ -51,7 +51,7 @@ app.add_middleware(
 
 
 # ==========================================
-# SUPPORTED GENERATOR LANGUAGES
+# 4. SUPPORTED GENERATOR LANGUAGES
 # ==========================================
 
 SUPPORTED_LANGUAGES = {
@@ -72,7 +72,7 @@ SUPPORTED_LANGUAGES = {
 
 
 # ==========================================
-# REQUEST MODELS
+# 5. REQUEST MODELS
 # ==========================================
 
 class CodeRequest(BaseModel):
@@ -101,7 +101,7 @@ class ChatRequest(BaseModel):
 
 
 # ==========================================
-# SHARED OPENROUTER API FUNCTION
+# 6. SHARED OPENROUTER API FUNCTION
 # ==========================================
 
 def call_openrouter(
@@ -113,107 +113,200 @@ def call_openrouter(
     if not API_KEY:
         return None, "OpenRouter API key is not configured."
 
-    try:
-
-        response = requests.post(
-            OPENROUTER_URL,
-
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://algomancer-frontend.onrender.com",
-                "X-Title": "Algomancer AI"
-            },
-
-            json={
-                "model": AI_MODEL,
-                "messages": messages,
-                "max_tokens": max_tokens
-            },
-
-            timeout=timeout
-        )
+    for attempt in range(2):
 
         try:
-            data = response.json()
 
-        except ValueError:
+            response = requests.post(
+                OPENROUTER_URL,
+
+                headers={
+                    "Authorization": f"Bearer {API_KEY}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://algomancer-frontend.onrender.com",
+                    "X-Title": "Algomancer AI"
+                },
+
+                json={
+                    "model": AI_MODEL,
+                    "messages": messages,
+                    "max_tokens": max_tokens
+                },
+
+                timeout=timeout
+            )
+
+            # Parse OpenRouter response.
+            try:
+                data = response.json()
+
+            except ValueError:
+                return None, (
+                    "OpenRouter returned an invalid response. "
+                    f"HTTP status: {response.status_code}"
+                )
+
+            # Handle HTTP errors.
+            if not response.ok:
+
+                error_data = data.get("error", {})
+
+                if isinstance(error_data, dict):
+                    error_message = error_data.get(
+                        "message",
+                        "Unknown API error"
+                    )
+                else:
+                    error_message = str(error_data)
+
+                return None, (
+                    f"OpenRouter API Error: {error_message}"
+                )
+
+            # Handle API-level errors.
+            if "error" in data:
+
+                error_data = data["error"]
+
+                if isinstance(error_data, dict):
+                    error_message = error_data.get(
+                        "message",
+                        "Unknown API error"
+                    )
+                else:
+                    error_message = str(error_data)
+
+                return None, (
+                    f"OpenRouter API Error: {error_message}"
+                )
+
+            # Extract response choices.
+            choices = data.get("choices", [])
+
+            if not choices:
+
+                print(
+                    "OpenRouter returned no choices.",
+                    "Model:", data.get("model"),
+                    "Usage:", data.get("usage")
+                )
+
+                if attempt == 0:
+                    continue
+
+                return None, (
+                    "OpenRouter returned no response choices "
+                    "after two attempts."
+                )
+
+            choice = choices[0]
+
+            message = choice.get("message") or {}
+
+            content = message.get("content")
+
+            # Handle regular text content.
+            if isinstance(content, str):
+
+                content = content.strip()
+
+            # Handle content blocks.
+            elif isinstance(content, list):
+
+                text_parts = []
+
+                for item in content:
+
+                    if isinstance(item, str):
+
+                        text_parts.append(item)
+
+                    elif isinstance(item, dict):
+
+                        text_value = item.get("text")
+
+                        if isinstance(text_value, str):
+                            text_parts.append(text_value)
+
+                content = "".join(text_parts).strip()
+
+            else:
+
+                content = ""
+
+            # Return valid AI response.
+            if content:
+
+                print(
+                    "OpenRouter response received successfully.",
+                    "Model:", data.get("model"),
+                    "Attempt:", attempt + 1
+                )
+
+                return content, None
+
+            # Log diagnostic information.
+            print(
+                "OpenRouter returned empty content.",
+                "Model:", data.get("model"),
+                "Finish reason:", choice.get("finish_reason"),
+                "Message keys:", list(message.keys()),
+                "Usage:", data.get("usage"),
+                "Attempt:", attempt + 1
+            )
+
+            # Retry once.
+            if attempt == 0:
+                continue
+
+            finish_reason = choice.get("finish_reason")
+
             return None, (
-                "OpenRouter returned an invalid response. "
-                f"HTTP status: {response.status_code}"
+                "OpenRouter returned an empty AI response after "
+                f"two attempts. Finish reason: {finish_reason}. "
+                "Please try again."
             )
 
-        if not response.ok:
+        except requests.exceptions.Timeout:
 
-            error_data = data.get("error", {})
-
-            if isinstance(error_data, dict):
-                error_message = error_data.get(
-                    "message",
-                    "Unknown API error"
-                )
-            else:
-                error_message = str(error_data)
-
-            return None, f"OpenRouter API Error: {error_message}"
-
-        if "error" in data:
-
-            error_data = data["error"]
-
-            if isinstance(error_data, dict):
-                error_message = error_data.get(
-                    "message",
-                    "Unknown API error"
-                )
-            else:
-                error_message = str(error_data)
-
-            return None, f"OpenRouter API Error: {error_message}"
-
-        choices = data.get("choices")
-
-        if not choices:
-            return None, "OpenRouter returned no response choices."
-
-        message = choices[0].get("message", {})
-        content = message.get("content")
-
-        if isinstance(content, list):
-            content = "".join(
-                item.get("text", "")
-                for item in content
-                if isinstance(item, dict)
+            return None, (
+                "The OpenRouter request timed out. Please try again."
             )
 
-        if not isinstance(content, str) or not content.strip():
-            return None, "The AI returned an empty response."
+        except requests.exceptions.RequestException as error:
 
-        return content.strip(), None
+            print(
+                "OpenRouter connection error:",
+                str(error)
+            )
 
-    except requests.exceptions.Timeout:
+            return None, (
+                "OpenRouter connection error. Please try again."
+            )
 
-        return None, "The OpenRouter request timed out. Please try again."
+        except Exception as error:
 
-    except requests.exceptions.RequestException as error:
+            print(
+                "OpenRouter Error:",
+                str(error)
+            )
 
-        return None, f"OpenRouter connection error: {str(error)}"
+            return None, (
+                "An unexpected OpenRouter error occurred."
+            )
 
-    except Exception as error:
-
-        print("OpenRouter Error:", str(error))
-
-        return None, "An unexpected OpenRouter error occurred."
+    return None, "Unable to receive a valid AI response."
 
 
 # ==========================================
-# AI CODE CONVERSION - OPENROUTER
+# 7. AI CODE CONVERSION
 # ==========================================
 
 @app.post("/optimize")
 async def optimize_code(request: CodeRequest):
 
     if not request.code.strip():
+
         return {
             "optimized_code": "Please enter some code to convert."
         }
@@ -229,6 +322,8 @@ IMPORTANT:
 - Do NOT include Markdown formatting.
 - Preserve the original program's functionality.
 - Use appropriate conventions for the target language.
+- Include required imports and classes.
+- Generate complete executable code whenever possible.
 
 CODE:
 {request.code}
@@ -246,6 +341,7 @@ CODE:
     )
 
     if error:
+
         return {
             "optimized_code": error
         }
@@ -256,13 +352,14 @@ CODE:
 
 
 # ==========================================
-# AI CODE EXPLANATION - OPENROUTER
+# 8. AI CODE EXPLANATION
 # ==========================================
 
 @app.post("/explain")
 async def explain_code(request: ExplainRequest):
 
     if not request.code.strip():
+
         return {
             "explanation": "Please enter some code to explain."
         }
@@ -318,6 +415,7 @@ CODE:
     )
 
     if error:
+
         return {
             "explanation": error
         }
@@ -328,13 +426,14 @@ CODE:
 
 
 # ==========================================
-# AI CODE GENERATOR - OPENROUTER
+# 9. AI CODE GENERATOR
 # ==========================================
 
 @app.post("/generate")
 async def generate_code(request: GenerateRequest):
 
     if not request.prompt.strip():
+
         return {
             "generated_code": (
                 "Please describe the program you want to generate."
@@ -344,6 +443,7 @@ async def generate_code(request: GenerateRequest):
     language = request.language.strip()
 
     if language not in SUPPORTED_LANGUAGES:
+
         return {
             "generated_code": (
                 f"Unsupported language: {language}. "
@@ -491,6 +591,7 @@ Return ONLY the generated source code.
     )
 
     if error:
+
         return {
             "generated_code": error
         }
@@ -501,7 +602,7 @@ Return ONLY the generated source code.
 
 
 # ==========================================
-# GENERAL AI CHATBOT - OPENROUTER
+# 10. GENERAL AI CHATBOT
 # ==========================================
 
 SYSTEM_PROMPT = """
@@ -678,6 +779,7 @@ Be helpful. Be honest. Be intelligent. Be accurate.
 async def chat(request: ChatRequest):
 
     if not request.messages:
+
         return {
             "reply": "Please enter a message."
         }
@@ -694,6 +796,7 @@ async def chat(request: ChatRequest):
     for message in conversation_history:
 
         if message.role not in {"user", "assistant"}:
+
             return {
                 "reply": "Invalid conversation message role."
             }
@@ -712,11 +815,10 @@ async def chat(request: ChatRequest):
         message["role"] == "user"
         for message in messages
     ):
+
         return {
             "reply": "Please enter a message."
         }
-
-    # General chatbot also uses OpenRouter.
 
     result, error = call_openrouter(
         messages=messages,
@@ -725,6 +827,7 @@ async def chat(request: ChatRequest):
     )
 
     if error:
+
         return {
             "reply": error
         }
@@ -735,7 +838,7 @@ async def chat(request: ChatRequest):
 
 
 # ==========================================
-# ROOT ENDPOINT
+# 11. ROOT ENDPOINT
 # ==========================================
 
 @app.get("/")
