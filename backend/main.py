@@ -18,8 +18,7 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-AI_MODEL = "openrouter/auto"
-
+AI_MODEL = "openrouter/free"
 DEFAULT_TIMEOUT = 90
 
 
@@ -33,7 +32,7 @@ app = FastAPI(
         "AI-powered code conversion, explanation, generation "
         "and general-purpose chatbot."
     ),
-    version="2.1.0"
+    version="2.2.0"
 )
 
 
@@ -106,7 +105,7 @@ class ChatRequest(BaseModel):
 
 def call_openrouter(
     messages,
-    max_tokens=2000,
+    max_tokens=1500,
     timeout=DEFAULT_TIMEOUT
 ):
 
@@ -136,7 +135,6 @@ def call_openrouter(
                 timeout=timeout
             )
 
-            # Parse OpenRouter response.
             try:
                 data = response.json()
 
@@ -147,6 +145,7 @@ def call_openrouter(
                 )
 
             # Handle HTTP errors.
+
             if not response.ok:
 
                 error_data = data.get("error", {})
@@ -159,11 +158,19 @@ def call_openrouter(
                 else:
                     error_message = str(error_data)
 
+                if "credit" in error_message.lower():
+                    return None, (
+                        "OpenRouter has insufficient credits for "
+                        "this request. Please check your credits or "
+                        "reduce the requested output length."
+                    )
+
                 return None, (
                     f"OpenRouter API Error: {error_message}"
                 )
 
             # Handle API-level errors.
+
             if "error" in data:
 
                 error_data = data["error"]
@@ -180,7 +187,8 @@ def call_openrouter(
                     f"OpenRouter API Error: {error_message}"
                 )
 
-            # Extract response choices.
+            # Extract choices.
+
             choices = data.get("choices", [])
 
             if not choices:
@@ -206,11 +214,13 @@ def call_openrouter(
             content = message.get("content")
 
             # Handle regular text content.
+
             if isinstance(content, str):
 
                 content = content.strip()
 
             # Handle content blocks.
+
             elif isinstance(content, list):
 
                 text_parts = []
@@ -218,7 +228,6 @@ def call_openrouter(
                 for item in content:
 
                     if isinstance(item, str):
-
                         text_parts.append(item)
 
                     elif isinstance(item, dict):
@@ -234,18 +243,21 @@ def call_openrouter(
 
                 content = ""
 
-            # Return valid AI response.
+            # Return valid response.
+
             if content:
 
                 print(
                     "OpenRouter response received successfully.",
                     "Model:", data.get("model"),
-                    "Attempt:", attempt + 1
+                    "Attempt:", attempt + 1,
+                    "Usage:", data.get("usage")
                 )
 
                 return content, None
 
-            # Log diagnostic information.
+            # Diagnostic logging.
+
             print(
                 "OpenRouter returned empty content.",
                 "Model:", data.get("model"),
@@ -255,7 +267,6 @@ def call_openrouter(
                 "Attempt:", attempt + 1
             )
 
-            # Retry once.
             if attempt == 0:
                 continue
 
@@ -324,6 +335,7 @@ IMPORTANT:
 - Use appropriate conventions for the target language.
 - Include required imports and classes.
 - Generate complete executable code whenever possible.
+- Keep the output concise without removing functionality.
 
 CODE:
 {request.code}
@@ -336,7 +348,7 @@ CODE:
                 "content": prompt
             }
         ],
-        max_tokens=4000,
+        max_tokens=2000,
         timeout=60
     )
 
@@ -398,6 +410,7 @@ IMPORTANT:
 - Mention potential errors or limitations.
 - Format the response using Markdown.
 - Clearly mention if the code is incomplete.
+- Keep the explanation focused and concise.
 
 CODE:
 {request.code}
@@ -410,7 +423,7 @@ CODE:
                 "content": prompt
             }
         ],
-        max_tokens=3000,
+        max_tokens=2000,
         timeout=60
     )
 
@@ -575,6 +588,7 @@ IMPORTANT INSTRUCTIONS:
 12. Do not include explanations outside generated code.
 13. Do not include Markdown code fences.
 14. Do not include introductory headings.
+15. Keep generated code concise while preserving required functionality.
 
 Return ONLY the generated source code.
 """
@@ -586,7 +600,7 @@ Return ONLY the generated source code.
                 "content": prompt
             }
         ],
-        max_tokens=4000,
+        max_tokens=2000,
         timeout=60
     )
 
@@ -750,7 +764,7 @@ wallpapers:
 - Keep simple answers concise.
 - Explain complex subjects in sufficient detail.
 - Use headings and bullet points where useful.
-- Use Markdown formatting.
+- Use tables when useful.
 - Avoid repetitive introductions.
 - Avoid unnecessary disclaimers.
 
@@ -822,7 +836,7 @@ async def chat(request: ChatRequest):
 
     result, error = call_openrouter(
         messages=messages,
-        max_tokens=2000,
+        max_tokens=1500,
         timeout=DEFAULT_TIMEOUT
     )
 
